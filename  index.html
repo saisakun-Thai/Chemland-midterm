@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ChemLand: Capybara Odyssey (Midterm 5 บทแรก)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --panel-bg: #fffdf7;
+  --panel-border: #3a2e28;
+  --accent-gold: #f5b82e;
+  --accent-green: #38b865;
+  --accent-red: #e04f4f;
+  --accent-blue: #3b82f6;
+  --accent-purple: #8b5cf6;
+  --text-dark: #2b211c;
+  --text-muted: #6d5c54;
+  --voxel-shadow: 0 6px 0 #3a2e28;
+  --voxel-shadow-sm: 0 4px 0 #3a2e28;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; padding: 0;
+  font-family: 'Kanit', sans-serif;
+  background: linear-gradient(180deg, #6ec6ff 0%, #c8f0ff 55%, #89d8f5 100%);
+  color: var(--text-dark);
+  min-height: 100vh; overflow-x: hidden; user-select: none;
+}
+
+.v-card { background: var(--panel-bg); border: 3px solid var(--panel-border); border-radius: 14px; box-shadow: var(--voxel-shadow); }
+.v-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-family: 'Kanit', sans-serif; font-weight: 700;
+  border: 3px solid var(--panel-border); border-radius: 12px; padding: 10px 18px;
+  cursor: pointer; background: #fff; color: var(--text-dark);
+  box-shadow: var(--voxel-shadow-sm); transition: transform 0.08s, box-shadow 0.08s; font-size: 1rem;
+}
+.v-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--panel-border); }
+.v-btn-gold { background: var(--accent-gold); color: #2b1d07; }
+.v-btn-green { background: var(--accent-green); color: #fff; }
+.v-btn-blue { background: var(--accent-blue); color: #fff; }
+.v-btn-purple { background: var(--accent-purple); color: #fff; }
+.v-btn-sm { padding: 6px 12px; font-size: 0.88rem; border-width: 2.5px; box-shadow: 0 3px 0 var(--panel-border); }
+.v-input { width: 100%; padding: 11px 14px; border: 3px solid var(--panel-border); border-radius: 10px; font-family: 'Kanit', sans-serif; font-size: 1rem; background: #fff; outline: none; }
+.v-input:focus { border-color: var(--accent-blue); background: #f8fbff; }
+
+.screen { display: none; min-height: 100vh; width: 100%; position: relative; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* Real 3D Pixel Capybara Sprite Cropped from capy.jpg */
+.capy-sprite {
+  background-image: url('capy.jpg');
+  background-repeat: no-repeat;
+  background-size: 515% auto;
+  border: 3px solid var(--panel-border);
+  border-radius: 16px;
+  background-color: #9fd8f5;
+  position: relative;
+  flex-shrink: 0;
+  box-shadow: 0 4px 0 var(--panel-border);
+  animation: capyBob 2.2s ease-in-out infinite;
+}
+.capy-sprite.skin-0 { background-position: 6% 48%; }
+.capy-sprite.skin-1 { background-position: 28% 48%; }
+.capy-sprite.skin-2 { background-position: 50% 45%; }
+.capy-sprite.skin-3 { background-position: 72% 48%; }
+.capy-sprite.skin-4 { background-position: 93% 48%; }
+
+.capy-sprite.aura-blue { box-shadow: 0 0 0 4px #38bdf8, 0 4px 0 var(--panel-border); }
+.capy-sprite.aura-green { box-shadow: 0 0 0 4px #4ade80, 0 4px 0 var(--panel-border); }
+.capy-sprite.aura-purple { box-shadow: 0 0 0 4px #c084fc, 0 4px 0 var(--panel-border); }
+.capy-sprite.aura-orange { box-shadow: 0 0 0 4px #fb923c, 0 4px 0 var(--panel-border); }
+.capy-sprite.aura-gold { box-shadow: 0 0 0 4px #facc15, 0 0 18px #f59e0b, 0 4px 0 var(--panel-border); }
+
+@keyframes capyBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.capy-happy { animation: capyJump 0.45s ease infinite !important; }
+@keyframes capyJump { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-12px) scale(1.06); } }
+
+/* TITLE SCREEN */
+#screen-title {
+  align-items: center; justify-content: center; text-align: center; padding: 20px;
+  background: linear-gradient(180deg, rgba(16,80,120,0.28), rgba(16,80,120,0.45)), url('map.jpg') center/cover no-repeat;
+}
+.title-top-bar { position: fixed; top: 14px; right: 14px; display: flex; gap: 8px; z-index: 20; }
+.title-logo-box {
+  background: linear-gradient(180deg, #ffdf6b 0%, #f5a623 100%);
+  border: 4px solid var(--panel-border); border-radius: 20px; padding: 18px 28px;
+  box-shadow: 0 8px 0 var(--panel-border), 0 14px 30px rgba(0,0,0,0.3);
+  max-width: 680px; width: 100%; margin-bottom: 16px;
+}
+.title-logo-main { font-size: clamp(1.7rem, 5vw, 2.7rem); font-weight: 800; color: #2b1a0c; text-shadow: 0 3px 0 #fff7cc; line-height: 1.15; }
+.title-logo-sub { font-size: clamp(0.95rem, 2.5vw, 1.15rem); font-weight: 600; color: #5c340b; margin-top: 4px; }
+.title-capy-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 6px 0 18px; }
+.title-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 18px; }
+.v-pill { background: rgba(255,255,255,0.95); border: 2.5px solid var(--panel-border); border-radius: 999px; padding: 4px 12px; font-size: 0.86rem; font-weight: 600; box-shadow: 0 3px 0 var(--panel-border); }
+
+/* LOGIN */
+#screen-login { align-items: center; justify-content: center; padding: 20px; background: linear-gradient(180deg, #56b9eb, #1d75a8); }
+.login-card { max-width: 460px; width: 100%; padding: 24px; }
+.roster-match-box { background: #e9fbe9; border: 2.5px solid #2e8b57; border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 0.95rem; }
+
+/* HUD */
+.hud-bar {
+  position: sticky; top: 0; z-index: 30;
+  background: rgba(255,253,247,0.97); border-bottom: 3px solid var(--panel-border);
+  padding: 8px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.hud-user { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 4px 10px; border-radius: 12px; border: 2.5px solid var(--panel-border); background: #fff6de; }
+.hud-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* REAL 3D PIXEL MAP SCREEN */
+#screen-map { background: #1496c7; }
+.map-container { max-width: 1140px; width: 100%; margin: 0 auto; padding: 12px 14px 36px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.map-header-banner {
+  background: rgba(255,253,247,0.96); border: 3px solid var(--panel-border); border-radius: 14px;
+  padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  box-shadow: var(--voxel-shadow-sm);
+}
+.treasure-strip { display: flex; gap: 6px; align-items: center; }
+.treasure-slot { width: 36px; height: 36px; border-radius: 8px; border: 2.5px solid var(--panel-border); background: #e5ded6; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+.treasure-slot.unlocked { background: #fff3b8; box-shadow: 0 2px 0 var(--panel-border); }
+
+.map-stage-wrap {
+  width: 100%; overflow-x: auto;
+  border: 4px solid var(--panel-border); border-radius: 20px;
+  box-shadow: 0 8px 0 var(--panel-border); background: #13b5df;
+}
+.map-stage {
+  position: relative;
+  width: 100%; min-width: 760px;
+  aspect-ratio: 16 / 9;
+  background: url('map.jpg') center/cover no-repeat;
+  overflow: hidden;
+}
+
+/* Interactive Island Hotspots on map.jpg */
+.map-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 26%; height: 38%;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  cursor: pointer; z-index: 5;
+  transition: transform 0.15s ease;
+}
+.map-hotspot:hover:not(.locked) { transform: translate(-50%, -53%) scale(1.03); }
+.map-hotspot.locked { cursor: not-allowed; }
+
+/* Fog of War Cloud Overlay over Locked Islands */
+.fog-cloud-dome {
+  position: absolute; inset: 4% 6% 18% 6%;
+  border-radius: 42% 48% 40% 45%;
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.96) 0%, rgba(226,236,245,0.92) 60%, rgba(203,218,232,0.85) 100%);
+  border: 3px solid rgba(148,163,184,0.85);
+  box-shadow: 0 8px 20px rgba(15,40,65,0.25), inset 0 -6px 0 rgba(186,204,220,0.9);
+  backdrop-filter: blur(5px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  animation: fogFloat 3.4s ease-in-out infinite;
+  z-index: 6;
+}
+@keyframes fogFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+.flag-badge {
+  position: absolute; top: 4%; right: 12%; z-index: 8;
+  background: #22c55e; color: #fff; border: 2.5px solid var(--panel-border);
+  border-radius: 10px; padding: 3px 10px; font-weight: 800; font-size: 0.82rem;
+  box-shadow: 0 3px 0 var(--panel-border);
+  animation: waveFlag 1.8s ease-in-out infinite;
+}
+@keyframes waveFlag { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+.map-capy-marker {
+  position: absolute; top: -4%; left: 50%; transform: translateX(-50%); z-index: 9;
+  display: flex; flex-direction: column; align-items: center; pointer-events: none;
+}
+.here-tag {
+  background: #f5b82e; color: #2b1a0c; border: 2px solid var(--panel-border);
+  border-radius: 999px; padding: 1px 8px; font-size: 0.72rem; font-weight: 800; margin-bottom: 3px;
+}
+
+.island-pill {
+  background: rgba(255,253,247,0.96); border: 2.5px solid var(--panel-border);
+  border-radius: 12px; padding: 5px 10px; text-align: center;
+  box-shadow: 0 4px 0 var(--panel-border); z-index: 10;
+  width: 92%; max-width: 230px;
+}
+.map-hotspot.locked .island-pill { background: rgba(226,232,240,0.95); }
+.pill-title { font-size: 0.88rem; font-weight: 800; line-height: 1.15; }
+.pill-sub { font-size: 0.73rem; font-weight: 600; color: var(--text-muted); }
+
+@keyframes shake { 0%,100% { transform: translate(-50%,-50%); } 25% { transform: translate(-53%,-50%); } 75% { transform: translate(-47%,-50%); } }
+.shake { animation: shake 0.32s ease; }
+
+/* GAMEPLAY */
+.game-wrap { max-width: 860px; width: 100%; margin: 0 auto; padding: 14px 14px 40px; display: flex; flex-direction: column; gap: 12px; }
+.progress-track { display: flex; gap: 5px; width: 100%; }
+.prog-pip { flex: 1; height: 12px; border-radius: 6px; border: 2px solid var(--panel-border); background: #e6dfd8; }
+.prog-pip.current { background: var(--accent-gold); }
+.prog-pip.correct { background: var(--accent-green); }
+.prog-pip.wrong { background: var(--accent-red); }
+
+.game-companion-bar {
+  display: flex; align-items: center; gap: 12px;
+  background: #e8f7ff; border: 3px solid var(--panel-border); border-radius: 14px;
+  padding: 8px 14px; box-shadow: 0 4px 0 var(--panel-border);
+}
+.companion-speech { background: #fff; border: 2.5px solid var(--panel-border); border-radius: 12px; padding: 8px 12px; font-size: 0.94rem; font-weight: 600; flex: 1; }
+
+.question-box { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.mech-tag { display: inline-flex; align-items: center; gap: 6px; background: #eef4ff; border: 2px solid var(--panel-border); border-radius: 8px; padding: 3px 10px; font-size: 0.85rem; font-weight: 700; width: fit-content; }
+.q-prompt { font-size: 1.14rem; font-weight: 600; line-height: 1.45; }
+
+.stepper-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.stepper-card { background: #faf5ec; border: 2.5px solid var(--panel-border); border-radius: 12px; padding: 10px; text-align: center; }
+.stepper-controls { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
+.step-val { min-width: 42px; font-size: 1.35rem; font-weight: 800; }
+.step-btn { width: 36px; height: 36px; border-radius: 8px; border: 2.5px solid var(--panel-border); background: #fff; font-weight: 800; font-size: 1.2rem; cursor: pointer; box-shadow: 0 3px 0 var(--panel-border); }
+.step-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--panel-border); }
+
+.bucket-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+.bucket-btn { background: #fff9ec; border: 3px solid var(--panel-border); border-radius: 14px; padding: 14px 10px; text-align: center; cursor: pointer; box-shadow: 0 4px 0 var(--panel-border); font-family: 'Kanit', sans-serif; font-weight: 700; font-size: 0.98rem; }
+.bucket-btn.selected { background: var(--accent-gold); transform: translateY(-2px); }
+
+.rank-list { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 8px 0; }
+.rank-tile { min-width: 92px; padding: 12px 14px; background: #fff; border: 3px solid var(--panel-border); border-radius: 12px; text-align: center; font-weight: 700; font-size: 1.05rem; box-shadow: 0 4px 0 var(--panel-border); cursor: pointer; }
+.rank-tile.picked { background: #ffe082; transform: scale(1.06); }
+
+.name-slots { min-height: 54px; border: 3px dashed var(--panel-border); border-radius: 12px; background: #f9f6f0; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.word-chip { background: #e0f2fe; border: 2.5px solid var(--panel-border); border-radius: 10px; padding: 6px 12px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--panel-border); }
+.word-chip.used { opacity: 0.35; pointer-events: none; }
+
+.ie-chart { display: flex; align-items: flex-end; justify-content: center; gap: 10px; height: 170px; padding: 14px 10px 6px; background: #f5f9fc; border: 2.5px solid var(--panel-border); border-radius: 12px; }
+.ie-bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ie-bar { width: 40px; background: #60a5fa; border: 2.5px solid var(--panel-border); border-radius: 6px 6px 0 0; }
+
+.tank-visual { position: relative; height: 150px; border: 3px solid var(--panel-border); border-radius: 12px; overflow: hidden; background: linear-gradient(180deg, #e0f7ff 0%, #e0f7ff 28%, #5cc4eb 28%, #2a8fc2 100%); display: flex; align-items: center; justify-content: center; }
+.tank-obj { width: 56px; height: 56px; border: 3px solid var(--panel-border); background: #f59e0b; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; transition: transform 0.6s cubic-bezier(.34,1.56,.64,1); }
+
+.feedback-banner { border: 3px solid var(--panel-border); border-radius: 12px; padding: 14px 16px; display: none; flex-direction: column; gap: 6px; }
+.feedback-banner.show { display: flex; }
+.feedback-banner.ok { background: #dcfce7; }
+.feedback-banner.no { background: #fee2e2; }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(25,20,18,0.62); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+.modal-backdrop.open { display: flex; }
+.modal-card { background: var(--panel-bg); border: 4px solid var(--panel-border); border-radius: 18px; box-shadow: 0 10px 0 var(--panel-border); max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px; }
+
+.wardrobe-layout { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
+@media (max-width: 640px) { .wardrobe-layout { grid-template-columns: 1fr; } }
+.wardrobe-item { border: 2.5px solid var(--panel-border); border-radius: 10px; padding: 8px 10px; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.9rem; font-weight: 600; }
+.wardrobe-item.active { background: #ffe484; }
+.wardrobe-item.locked { background: #ebe6df; color: #8c7c72; cursor: not-allowed; }
+
+#screen-teacher { background: #f3efe8; }
+.teacher-wrap { max-width: 1120px; width: 100%; margin: 0 auto; padding: 18px 14px 40px; }
+.tabs-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.tab-btn { padding: 8px 16px; border: 3px solid var(--panel-border); border-radius: 10px; background: #fff; font-family: 'Kanit', sans-serif; font-weight: 700; cursor: pointer; }
+.tab-btn.active { background: var(--accent-gold); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; background: #fff; }
+.data-table th, .data-table td { border: 2px solid #d6ccc2; padding: 8px 10px; text-align: left; }
+.data-table th { background: #efe7dc; font-weight: 700; }
+
+.formula-big { font-size: 1.6rem; font-weight: 800; background: #fff7df; border: 2.5px solid var(--panel-border); border-radius: 12px; padding: 8px 16px; display: inline-block; }
+.nuc-sym { display: inline-flex; align-items: center; font-weight: 800; background: #eef6ff; border: 2.5px solid var(--panel-border); border-radius: 10px; padding: 6px 14px; gap: 4px; }
+.nuc-stack { display: inline-flex; flex-direction: column; font-size: 0.85rem; line-height: 1.05; text-align: right; }
+.nuc-el { font-size: 1.8rem; line-height: 1; }
+.nuc-chg { font-size: 0.95rem; align-self: flex-start; color: #c2410c; }
+</style>
+</head>
+<body>
+
+<!-- SCREEN 1: TITLE -->
+<section id="screen-title" class="screen active">
+  <div class="title-top-bar">
+    <button class="v-btn v-btn-sm" onclick="toggleSound()" id="btnSoundTitle">🔊 เสียง</button>
+    <button class="v-btn v-btn-sm v-btn-purple" onclick="openTeacherPinModal()">🔒 สำหรับอาจารย์</button>
+  </div>
+  <div class="title-logo-box">
+    <div class="title-logo-main">CHEMLAND: CAPYBARA ODYSSEY</div>
+    <div class="title-logo-sub">ภารกิจพิชิต 5 เกาะเคมีพื้นฐาน ภาค Midterm (ไม่ผ่าน 80% ออกห้องไม่ได้!)</div>
+  </div>
+  <div class="title-capy-row">
+    <div class="capy-sprite skin-0" style="width:92px;height:110px;"></div>
+    <div class="capy-sprite skin-1" style="width:92px;height:110px;animation-delay:0.2s;"></div>
+    <div class="capy-sprite skin-2" style="width:92px;height:110px;animation-delay:0.4s;"></div>
+    <div class="capy-sprite skin-3" style="width:92px;height:110px;animation-delay:0.6s;"></div>
+    <div class="capy-sprite skin-4" style="width:92px;height:110px;animation-delay:0.8s;"></div>
+  </div>
+  <div class="title-badges">
+    <span class="v-pill">🏝️ แผนที่ 5 เกาะ 3D Pixel</span>
+    <span class="v-pill">🚩 ปักธง + เก็บสมบัติ</span>
+    <span class="v-pill">🧢 แต่งตัวคาปิบาร่า 5 ชุด</span>
+    <span class="v-pill">📊 ผูกคะแนน Google Sheets</span>
+  </div>
+  <button class="v-btn v-btn-gold" style="font-size:1.3rem; padding:14px 40px;" onclick="goToLogin()">
+    🚀 เริ่มผจญภัย
+  </button>
+  <div style="margin-top:12px; background:rgba(255,253,247,0.9); padding:4px 14px; border-radius:999px; font-size:0.88rem; font-weight:600;">
+    รายวิชา เคมีพื้นฐาน (วท 021006) • อาจารย์สายสกุล ไทยสงวนวรกุล
+  </div>
+</section>
+
+<!-- SCREEN 2: LOGIN -->
+<section id="screen-login" class="screen">
+  <div class="v-card login-card">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <h2 style="margin:0;">🪪 ลงทะเบียนนักสำรวจ</h2>
+      <button class="v-btn v-btn-sm" onclick="showScreen('screen-title')">← กลับ</button>
+    </div>
+    <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.93rem;">กรอกรหัสนักศึกษาเพื่อเชื่อมกับรายชื่อในห้องเรียนและบันทึกคะแนนอัตโนมัติ</p>
+    <label style="font-weight:700; display:block; margin-bottom:4px;">รหัสนักศึกษา</label>
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <input type="text" id="loginStudentId" class="v-input" placeholder="เช่น 6701001" oninput="checkRosterLookup()">
+      <button class="v-btn v-btn-blue v-btn-sm" onclick="syncRosterFromSheet(true)">🔄 ดึงรายชื่อ</button>
+    </div>
+    <div id="rosterMatchBox" class="roster-match-box" style="display:none;"></div>
+    <div id="manualNameFields">
+      <label style="font-weight:700; display:block; margin-bottom:4px;">ชื่อ-นามสกุล</label>
+      <input type="text" id="loginStudentName" class="v-input" placeholder="ชื่อ นามสกุล" style="margin-bottom:10px;">
+      <label style="font-weight:700; display:block; margin-bottom:4px;">หมู่เรียน / กลุ่มเรียน</label>
+      <input type="text" id="loginStudentSec" class="v-input" placeholder="เช่น หมู่ 1" style="margin-bottom:14px;">
+    </div>
+    <button class="v-btn v-btn-green" style="width:100%; font-size:1.1rem;" onclick="completeLogin()">⛵ ออกเดินทางสู่หมู่เกาะ ChemLand</button>
+    <div id="loginStatusNote" style="margin-top:10px; font-size:0.84rem; color:var(--text-muted); text-align:center;"></div>
+  </div>
+</section>
+
+<!-- SCREEN 3: REAL 3D PIXEL MAP -->
+<section id="screen-map" class="screen">
+  <div class="hud-bar">
+    <div class="hud-user" onclick="openWardrobeModal()" title="คลิกเพื่อแต่งตัวคาปิบาร่า">
+      <div id="hudCapyAvatar" class="capy-sprite skin-0" style="width:46px;height:46px;border-radius:10px;animation:none;"></div>
+      <div>
+        <div id="hudStudentName" style="font-weight:700; line-height:1.1;">นักศึกษา</div>
+        <div id="hudStudentMeta" style="font-size:0.78rem; color:var(--text-muted);">รหัส • แต่งตัว 🧢</div>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="v-btn v-btn-sm v-btn-gold" onclick="openWardrobeModal()">🧢 เปลี่ยนชุดคาปิบาร่า</button>
+      <button class="v-btn v-btn-sm v-btn-blue" onclick="openHandbookModal()">📘 คู่มือเคมี</button>
+      <button class="v-btn v-btn-sm" onclick="toggleSound()" id="btnSoundMap">🔊</button>
+      <button class="v-btn v-btn-sm v-btn-purple" onclick="openTeacherPinModal()">🔒 อาจารย์</button>
+      <button class="v-btn v-btn-sm" onclick="logoutStudent()">ออก</button>
+    </div>
+  </div>
+
+  <div class="map-container">
+    <div class="map-header-banner">
+      <div>
+        <div style="font-weight:800; font-size:1.12rem;">🗺️ แผนที่หมู่เกาะ ChemLand (5 บทแรก)</div>
+        <div style="font-size:0.85rem; color:var(--text-muted);">คลิกที่เกาะที่เปิดอยู่เพื่อเข้าด่าน — ต้องผ่าน <b>80% (8/10)</b> เพื่อปักธง รับสมบัติ และไล่หมอกเกาะถัดไป!</div>
+      </div>
+      <div class="treasure-strip" id="treasureStrip"></div>
+    </div>
+
+    <div class="map-stage-wrap">
+      <div class="map-stage" id="mapStage"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 4: GAMEPLAY -->
+<section id="screen-game" class="screen">
+  <div class="hud-bar">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button class="v-btn v-btn-sm" onclick="confirmExitIsland()">← แผนที่</button>
+      <div>
+        <div id="gameIslandTitle" style="font-weight:800; line-height:1.1;">เกาะที่ 1</div>
+        <div id="gameQuestionCounter" style="font-size:0.82rem; color:var(--text-muted);">ข้อที่ 1 / 10 • ถูกแล้ว: 0 ข้อ</div>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button class="v-btn v-btn-sm v-btn-blue" onclick="openHandbookModal()">📘 คู่มือเคมี</button>
+      <button class="v-btn v-btn-sm" onclick="toggleSound()" id="btnSoundGame">🔊</button>
+    </div>
+  </div>
+
+  <div class="game-wrap">
+    <div class="progress-track" id="progressTrack"></div>
+    <div class="game-companion-bar">
+      <div id="gameCapyAvatar" class="capy-sprite skin-0" style="width:74px;height:86px;"></div>
+      <div class="companion-speech" id="companionSpeech">สวัสดี! มาช่วยกันแก้ภารกิจบนเกาะนี้ให้ได้ 80% ขึ้นไปกันเถอะ 🐾</div>
+    </div>
+    <div class="v-card question-box">
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <span class="mech-tag" id="mechTag">⚙️ ภารกิจ</span>
+        <span style="font-weight:700; font-size:0.9rem; color:var(--text-muted);">เกณฑ์ผ่าน: 8/10 (80%)</span>
+      </div>
+      <div class="q-prompt" id="qPrompt"></div>
+      <div id="qInteractiveArea"></div>
+      <div class="feedback-banner" id="feedbackBanner">
+        <div id="feedbackTitle" style="font-weight:800; font-size:1.05rem;"></div>
+        <div id="feedbackExplain" style="font-size:0.95rem; line-height:1.45;"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+        <button class="v-btn v-btn-green" id="btnSubmitAns" onclick="submitCurrentAnswer()">✅ ตรวจคำตอบ</button>
+        <button class="v-btn v-btn-gold" id="btnNextQ" style="display:none;" onclick="nextQuestion()">ข้อถัดไป →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 5: TEACHER DASHBOARD -->
+<section id="screen-teacher" class="screen">
+  <div class="hud-bar">
+    <div style="font-weight:800; font-size:1.1rem;">👩‍🏫 ChemLand Teacher Dashboard</div>
+    <div class="hud-actions">
+      <button class="v-btn v-btn-sm v-btn-blue" onclick="refreshTeacherData()">🔄 ซิงก์ Google Sheets</button>
+      <button class="v-btn v-btn-sm v-btn-green" onclick="exportScoresCSV()">📥 Export CSV</button>
+      <button class="v-btn v-btn-sm" onclick="exitTeacherDashboard()">← กลับหน้าเกม</button>
+    </div>
+  </div>
+  <div class="teacher-wrap">
+    <div class="tabs-row">
+      <button class="tab-btn active" onclick="switchTeacherTab('rank', this)">🏆 ตารางแรงค์ (Leaderboard)</button>
+      <button class="tab-btn" onclick="switchTeacherTab('roster', this)">📋 ติดตามรายชื่อนักศึกษา</button>
+      <button class="tab-btn" onclick="switchTeacherTab('weak', this)">📉 หัวข้อที่พลาดบ่อย</button>
+      <button class="tab-btn" onclick="switchTeacherTab('settings', this)">⚙️ ตั้งค่า Google Sheets & รายชื่อ</button>
+    </div>
+    <div id="teacherTabContent" class="v-card" style="padding:18px; overflow-x:auto;"></div>
+  </div>
+</section>
+
+<!-- MODALS -->
+<div class="modal-backdrop" id="modalResult">
+  <div class="modal-card" style="max-width:520px; text-align:center;">
+    <div id="resultCapyAvatar" class="capy-sprite skin-0" style="width:128px;height:150px;margin:0 auto 8px;"></div>
+    <h2 id="resTitle" style="margin:6px 0 4px;"></h2>
+    <div id="resScoreBig" style="font-size:2.2rem; font-weight:800; margin:6px 0;"></div>
+    <p id="resDesc" style="margin:0 0 14px; color:var(--text-muted);"></p>
+    <div id="resUnlockBox" style="display:none; background:#fff6d6; border:2.5px solid var(--panel-border); border-radius:12px; padding:12px; margin-bottom:14px; font-weight:600;"></div>
+    <div id="resSyncNote" style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;"></div>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button class="v-btn v-btn-gold" onclick="retryCurrentIsland()">🔁 เล่นใหม่ (สุ่มโจทย์ใหม่)</button>
+      <button class="v-btn v-btn-green" onclick="closeResultAndMap()">🗺️ กลับแผนที่หมู่เกาะ</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalWardrobe">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="margin:0;">🧢 ห้องแต่งตัวคาปิบาร่า 3D Pixel</h2>
+      <button class="v-btn v-btn-sm" onclick="closeModal('modalWardrobe')">✕ ปิด</button>
+    </div>
+    <div class="wardrobe-layout">
+      <div style="text-align:center; background:#e7f6ff; border:3px solid var(--panel-border); border-radius:14px; padding:16px 10px; display:flex; flex-direction:column; align-items:center;">
+        <div id="wardrobeCapyAvatar" class="capy-sprite skin-0" style="width:150px;height:180px;"></div>
+        <div style="font-size:0.84rem; color:var(--text-muted); margin-top:10px;">ผ่านแต่ละเกาะ 80% เพื่อปลดล็อกชุดและออร่าใหม่!</div>
+      </div>
+      <div id="wardrobeControls" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalHandbook">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="margin:0;">📘 คู่มือนักเคมี (Chem-Handbook)</h2>
+      <button class="v-btn v-btn-sm" onclick="closeModal('modalHandbook')">✕ ปิด</button>
+    </div>
+    <div class="tabs-row" id="handbookTabs"></div>
+    <div id="handbookBody" style="font-size:0.95rem; line-height:1.55;"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalTeacherPin">
+  <div class="modal-card" style="max-width:360px; text-align:center;">
+    <h2 style="margin:0 0 8px;">🔒 เข้าสู่หน้าอาจารย์</h2>
+    <p style="margin:0 0 12px; color:var(--text-muted); font-size:0.9rem;">กรอกรหัสผ่านอาจารย์เพื่อดูคะแนนและแรงค์นักศึกษา</p>
+    <input type="password" id="teacherPinInput" class="v-input" placeholder="กรอกรหัสอาจารย์" style="text-align:center; font-size:1.3rem; letter-spacing:4px;" onkeydown="if(event.key==='Enter') verifyTeacherPin()">
+    <div id="pinErrorMsg" style="color:var(--accent-red); font-size:0.88rem; min-height:22px; margin:6px 0;"></div>
+    <div style="display:flex; gap:8px; justify-content:center;">
+      <button class="v-btn" onclick="closeModal('modalTeacherPin')">ยกเลิก</button>
+      <button class="v-btn v-btn-purple" onclick="verifyTeacherPin()">เข้าสู่ระบบ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycby4z6YrQ2M8IDkOHloS6ob3V4ygrY0xDYmfAItsenuXwV7jijqdLPfUZNkHLXROCYe1/exec"; // วาง Google Apps Script Web App URL (/exec) ที่นี่
+const TEACHER_PIN = "041168";
+const PASS_THRESHOLD = 80;
+const QUESTIONS_PER_ISLAND = 10;
+
+let soundEnabled = true, audioCtx = null;
+function getSheetUrl() { return localStorage.getItem('chemland_sheet_url') || DEFAULT_SHEET_URL; }
+
+const DEFAULT_OUTFIT = { skin: 0, aura: 'none' };
+const SAMPLE_ROSTER = [
+  { id: "6701001", name: "นายธนกฤต ใจดี", section: "หมู่ 1" },
+  { id: "6701002", name: "นางสาวพิมพ์ชนก รักเรียน", section: "หมู่ 1" },
+  { id: "6701003", name: "นายศุภณัฐ สายวิทย์", section: "หมู่ 2" },
+  { id: "6701004", name: "นางสาวกัญญารัตน์ อะตอม", section: "หมู่ 2" }
+];
+
+let state = { student: null, progress: {}, outfit: { ...DEFAULT_OUTFIT }, wrongTopics: {}, roster: [], allRecords: [] };
+
+function loadLocalData() {
+  try {
+    const r = localStorage.getItem('chemland_roster'); state.roster = r ? JSON.parse(r) : [...SAMPLE_ROSTER];
+    const recs = localStorage.getItem('chemland_all_records'); state.allRecords = recs ? JSON.parse(recs) : [];
+    const cur = localStorage.getItem('chemland_current_student');
+    if (cur) { state.student = JSON.parse(cur); loadStudentProgress(state.student.id); }
+  } catch (e) {}
+}
+function loadStudentProgress(sid) {
+  const saved = localStorage.getItem('chemland_prog_' + sid);
+  if (saved) {
+    const p = JSON.parse(saved);
+    state.progress = p.progress || {};
+    state.outfit = { skin: p.outfit?.skin ?? 0, aura: p.outfit?.aura || 'none' };
+    state.wrongTopics = p.wrongTopics || {};
+  } else { state.progress = {}; state.outfit = { ...DEFAULT_OUTFIT }; state.wrongTopics = {}; }
+}
+function saveStudentProgress() {
+  if (!state.student) return;
+  localStorage.setItem('chemland_prog_' + state.student.id, JSON.stringify({ progress: state.progress, outfit: state.outfit, wrongTopics: state.wrongTopics }));
+  const idx = state.allRecords.findIndex(r => String(r.id) === String(state.student.id));
+  const rec = { id: state.student.id, name: state.student.name, section: state.student.section, progress: state.progress, outfit: state.outfit, wrongTopics: state.wrongTopics, updatedAt: new Date().toISOString() };
+  if (idx >= 0) state.allRecords[idx] = rec; else state.allRecords.push(rec);
+  localStorage.setItem('chemland_all_records', JSON.stringify(state.allRecords));
+}
+
+function capyClass(outfit = state.outfit) {
+  const sk = Number.isInteger(outfit?.skin) ? outfit.skin : 0;
+  const au = outfit?.aura && outfit.aura !== 'none' ? ' aura-' + outfit.aura : '';
+  return `capy-sprite skin-${sk}${au}`;
+}
+
+function playSfx(type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (type==='click'){osc.type='square';osc.frequency.setValueAtTime(520,now);gain.gain.setValueAtTime(0.06,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.06);osc.start(now);osc.stop(now+0.06);}
+    else if (type==='ok'){osc.type='triangle';osc.frequency.setValueAtTime(523,now);osc.frequency.setValueAtTime(659,now+0.08);osc.frequency.setValueAtTime(784,now+0.16);gain.gain.setValueAtTime(0.12,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.3);osc.start(now);osc.stop(now+0.3);}
+    else if (type==='no'){osc.type='sawtooth';osc.frequency.setValueAtTime(220,now);osc.frequency.setValueAtTime(165,now+0.12);gain.gain.setValueAtTime(0.09,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.28);osc.start(now);osc.stop(now+0.28);}
+    else if (type==='win'){osc.type='square';[523,659,784,1046].forEach((f,i)=>osc.frequency.setValueAtTime(f,now+i*0.1));gain.gain.setValueAtTime(0.1,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.55);osc.start(now);osc.stop(now+0.55);}
+    else if (type==='lock'){osc.type='square';osc.frequency.setValueAtTime(150,now);gain.gain.setValueAtTime(0.08,now);gain.gain.exponentialRampToValueAtTime(0.001,now+0.12);osc.start(now);osc.stop(now+0.12);}
+  } catch (e) {}
+}
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const b1 = document.getElementById('btnSoundTitle'); if (b1) b1.textContent = soundEnabled ? '🔊 เสียง' : '🔇 ปิดเสียง';
+  const b2 = document.getElementById('btnSoundMap'); if (b2) b2.textContent = soundEnabled ? '🔊' : '🔇';
+  const b3 = document.getElementById('btnSoundGame'); if (b3) b3.textContent = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled) playSfx('click');
+}
+
+/* 5 Islands matched to exact coordinates on map.jpg */
+const ISLANDS = [
+  { id: 1, name: "เกาะโรงหลอมอะตอม", chapter: "บทที่ 1: โครงสร้างอะตอม", treasure: "⚛️", treasureName: "แกนควอนตัม", x: 22, y: 74 },
+  { id: 2, name: "เกาะหอคอยรังสี", chapter: "บทที่ 2: ตารางธาตุและนิวเคลียร์", treasure: "💚", treasureName: "คริสตัลไอโซโทป", x: 24, y: 29 },
+  { id: 3, name: "เกาะท่าเรือปรุงยา", chapter: "บทที่ 3: สารประกอบและเลขออกซิเดชัน", treasure: "⚖️", treasureName: "ตราชั่งอัลเคมิสต์", x: 51, y: 50 },
+  { id: 4, name: "เกาะสะพานพันธะ", chapter: "บทที่ 4: พันธะเคมี", treasure: "💎", treasureName: "เพชรร่างตาข่าย", x: 77, y: 28 },
+  { id: 5, name: "เกาะอ่าวสสาร", chapter: "บทที่ 5: สมบัติของสสาร", treasure: "🧭", treasureName: "เข็มทิศแห่งสสาร", x: 78, y: 72 }
+];
+
+const SKINS = [
+  { id: 0, name: '🧪 คาปิบาร่านักฟิสิกส์อะตอม (ฟรี)', req: 0 },
+  { id: 1, name: '☢️ คาปิบาร่าชุดกันรังสีเหลือง (ผ่านเกาะ 1)', req: 1 },
+  { id: 2, name: '🧙‍♂️ คาปิบาร่าพ่อมดปรุงยา (ผ่านเกาะ 2)', req: 2 },
+  { id: 3, name: '👷‍♂️ คาปิบาร่าวิศวกรพันธะ (ผ่านเกาะ 3)', req: 3 },
+  { id: 4, name: '⚓ คาปิบาร่ากัปตันเรือสสาร (ผ่านเกาะ 4)', req: 4 }
+];
+const AURAS = [
+  { id: 'none', name: 'กรอบปกติ (ฟรี)', req: 0 },
+  { id: 'blue', name: '⚛️ ออร่าควอนตัมฟ้า (ผ่านเกาะ 1)', req: 1 },
+  { id: 'green', name: '💚 ออร่ารังสีนีออน (ผ่านเกาะ 2)', req: 2 },
+  { id: 'purple', name: '🧪 ออร่าเวทมนตร์ม่วง (ผ่านเกาะ 3)', req: 3 },
+  { id: 'orange', name: '💎 ออร่าเพชรสีส้ม (ผ่านเกาะ 4)', req: 4 },
+  { id: 'gold', name: '👑 ออร่าแชมป์ทองคำ (ครบ 5 เกาะ)', req: 5 }
+];
+
+function isIslandPassed(id) { return !!(state.progress[id] && state.progress[id].passed); }
+function isIslandUnlocked(id) { return id === 1 || isIslandPassed(id - 1); }
+function getCurrentActiveIslandId() { for (let i=1; i<=5; i++) if (!isIslandPassed(i)) return i; return 5; }
+function nucHTML(A, Z, el, chg='') { return `<span class="nuc-sym"><span class="nuc-stack"><span>${A}</span><span>${Z}</span></span><span class="nuc-el">${el}</span>${chg?`<span class="nuc-chg">${chg}</span>`:''}</span>`; }
+
+const QUESTION_BANKS = {
+  1: [
+    { type:'atom_forge', topic:'อนุภาคมูลฐาน (อะตอมเป็นกลาง)', A:23, Z:11, el:'Na', chg:'', p:11, n:12, e:11, explain:'Z = 11 → p⁺ = 11, e⁻ = 11 และ n = 23 - 11 = 12' },
+    { type:'atom_forge', topic:'อนุภาคมูลฐาน (ไอออนบวก)', A:27, Z:13, el:'Al', chg:'3+', p:13, n:14, e:10, explain:'Al มี p⁺ = 13, n = 14 เสีย e⁻ 3 ตัว เหลือ 10' },
+    { type:'atom_forge', topic:'อนุภาคมูลฐาน (ไอออนลบ)', A:35, Z:17, el:'Cl', chg:'-', p:17, n:18, e:18, explain:'Cl มี p⁺ = 17, n = 18 รับ e⁻ เพิ่ม 1 ตัว เป็น 18' },
+    { type:'atom_forge', topic:'อนุภาคมูลฐาน (ไอออนลบ)', A:32, Z:16, el:'S', chg:'2-', p:16, n:16, e:18, explain:'S มี p⁺ = 16, n = 16 รับ e⁻ เพิ่ม 2 ตัว เป็น 18' },
+    { type:'atom_forge', topic:'อนุภาคมูลฐาน (ไอออนบวก)', A:23, Z:11, el:'Na', chg:'+', p:11, n:12, e:10, explain:'Na⁺ มี p⁺ = 11, n = 12 เสีย e⁻ 1 ตัว เหลือ 10' },
+    { type:'atom_forge', topic:'อนุภาคมูลฐาน (อะตอมเป็นกลาง)', A:24, Z:12, el:'Mg', chg:'', p:12, n:12, e:12, explain:'Mg มี p⁺ = 12, n = 12, e⁻ = 12' },
+    { type:'atom_forge', topic:'อนุภาคมูลฐาน (ไอออนลบ)', A:12, Z:6, el:'C', chg:'4-', p:6, n:6, e:10, explain:'C⁴⁻ มี p⁺ = 6, n = 6 รับ e⁻ เพิ่ม 4 ตัว เป็น 10' },
+    { type:'iso_sorter', topic:'ครอบครัวไอโซ (Isotope)', pair:[[12,6,'C',''],[14,6,'C','']], ans:'isotope', explain:'เลขอะตอม Z = 6 เท่ากัน → ไอโซโทป' },
+    { type:'iso_sorter', topic:'ครอบครัวไอโซ (Isotope)', pair:[[57,26,'A',''],[55,26,'D','']], ans:'isotope', explain:'Z = 26 เท่ากัน → ไอโซโทป' },
+    { type:'iso_sorter', topic:'ครอบครัวไอโซ (Isobar)', pair:[[14,6,'C',''],[14,7,'N','']], ans:'isobar', explain:'เลขมวล A = 14 เท่ากัน → ไอโซบาร์' },
+    { type:'iso_sorter', topic:'ครอบครัวไอโซ (Isobar)', pair:[[55,26,'D',''],[55,24,'F','']], ans:'isobar', explain:'เลขมวล A = 55 เท่ากัน → ไอโซบาร์' },
+    { type:'iso_sorter', topic:'ครอบครัวไอโซ (Isotone)', pair:[[14,6,'C',''],[15,7,'N','']], ans:'isotone', explain:'นิวตรอน = 8 เท่ากัน → ไอโซโทน' },
+    { type:'iso_sorter', topic:'ครอบครัวไอโซ (Isotone)', pair:[[74,33,'C',''],[75,34,'E','']], ans:'isotone', explain:'นิวตรอน = 41 เท่ากัน → ไอโซโทน' },
+    { type:'iso_sorter', topic:'ครอบครัวไอโซ (Isoelectronic)', pair:[[23,11,'Na','+'],[19,9,'F','-']], ans:'isoelectronic', explain:'มี 10 e⁻ เท่ากัน → ไอโซอิเล็กทรอนิกส์' },
+    { type:'iso_sorter', topic:'ครอบครัวไอโซ (Isoelectronic)', pair:[[74,33,'C',''],[76,31,'G','2-']], ans:'isoelectronic', explain:'มี 33 e⁻ เท่ากัน → ไอโซอิเล็กทรอนิกส์' },
+    { type:'shell_builder', topic:'จัดเรียงอิเล็กตรอนหมู่ A', label:'₂₀Ca (20 e⁻)', shells:[2,8,8,2], explain:'20 e⁻ = 2, 8, 8, 2' },
+    { type:'shell_builder', topic:'จัดเรียงอิเล็กตรอนหมู่ A', label:'₁₉K (19 e⁻)', shells:[2,8,8,1], explain:'19 e⁻ = 2, 8, 8, 1' },
+    { type:'shell_builder', topic:'จัดเรียงอิเล็กตรอนหมู่ A', label:'₃₃As (33 e⁻)', shells:[2,8,18,5], explain:'33 e⁻ = 2, 8, 18, 5' },
+    { type:'shell_builder', topic:'จัดเรียงอิเล็กตรอนหมู่ B', label:'₂₁Sc (21 e⁻)', shells:[2,8,9,2], explain:'ทรานซิชันวงนอกมักเป็น 2 → 2, 8, 9, 2' },
+    { type:'shell_builder', topic:'ข้อยกเว้นทรานซิชัน (Cr)', label:'₂₄Cr (24 e⁻ — ข้อยกเว้น!)', shells:[2,8,13,1], explain:'Cr เป็นข้อยกเว้น → 2, 8, 13, 1' },
+    { type:'shell_builder', topic:'ข้อยกเว้นทรานซิชัน (Cu)', label:'₂₉Cu (29 e⁻ — ข้อยกเว้น!)', shells:[2,8,18,1], explain:'Cu เป็นข้อยกเว้น → 2, 8, 18, 1' },
+    { type:'shell_builder', topic:'ไอออนทรานซิชัน', label:'₂₅Mn²⁺ (23 e⁻)', shells:[2,8,13,0], explain:'Mn คือ 2,8,13,2 ดึงออก 2 ตัว เหลือ 2, 8, 13, 0' }
+  ],
+  2: [
+    { type:'trend_ranker', topic:'แนวโน้มขนาดอะตอม', prompt:'เรียง <b>ขนาดอะตอม</b> จาก <b>เล็กที่สุด → ใหญ่ที่สุด</b>', items:['₃A (Li)','₂₀B (Ca)','₁₉C (K)'], answer:['₃A (Li)','₂₀B (Ca)','₁₉C (K)'], explain:'ขนาดใหญ่ขึ้นทางซ้าย-ล่าง: Li < Ca < K' },
+    { type:'trend_ranker', topic:'แนวโน้มขนาดไอออน', prompt:'เรียง <b>ขนาดอนุภาค</b> จาก <b>เล็กที่สุด → ใหญ่ที่สุด</b>', items:['₁₂Mg²⁺','₉F⁻','₁₂Mg'], answer:['₁₂Mg²⁺','₉F⁻','₁₂Mg'], explain:'Mg²⁺ เล็กสุด ตามด้วย F⁻ และ Mg' },
+    { type:'trend_ranker', topic:'แนวโน้มค่า EN', prompt:'เรียง <b>ค่า EN</b> จาก <b>มากที่สุด → น้อยที่สุด</b>', items:['₉F','₁₆S','₁₃Al','₁₉K'], answer:['₉F','₁₆S','₁₃Al','₁₉K'], explain:'EN สูงทางขวา-บน: F > S > Al > K' },
+    { type:'trend_ranker', topic:'แนวโน้มค่า IE', prompt:'เรียง <b>ค่า IE₁</b> จาก <b>มากที่สุด → น้อยที่สุด</b>', items:['₁₀Ne','₉F','₆C','₃Li'], answer:['₁₀Ne','₉F','₆C','₃Li'], explain:'IE สูงขึ้นจากซ้ายไปขวา: Ne > F > C > Li' },
+    { type:'trend_ranker', topic:'ขนาดอะตอมหมู่ 1A', prompt:'เรียง <b>ขนาดอะตอมหมู่ 1A</b> จาก <b>เล็กที่สุด → ใหญ่ที่สุด</b>', items:['Li','Na','K','Rb'], answer:['Li','Na','K','Rb'], explain:'ยิ่งลงล่างจำนวนชั้นพลังงานยิ่งเพิ่ม: Li < Na < K < Rb' },
+    { type:'trend_ranker', topic:'ความว่องไวแฮโลเจน', prompt:'เรียง <b>ความว่องไวหมู่ 7A</b> จาก <b>มากที่สุด → น้อยที่สุด</b>', items:['F₂','Cl₂','Br₂','I₂'], answer:['F₂','Cl₂','Br₂','I₂'], explain:'หมู่ 7A ว่องไวจากล่างขึ้นบน: F₂ > Cl₂ > Br₂ > I₂' },
+    { type:'ie_jump', topic:'หาหมู่ธาตุจากค่า IE', bars:[0.52,7.3,11.8,16.5], ansGroup:1, explain:'ก้าวกระโดด IE₁ → IE₂ อยู่หมู่ 1A' },
+    { type:'ie_jump', topic:'หาหมู่ธาตุจากค่า IE', bars:[0.74,1.45,7.73,10.5], ansGroup:2, explain:'ก้าวกระโดด IE₂ → IE₃ อยู่หมู่ 2A' },
+    { type:'ie_jump', topic:'หาหมู่ธาตุจากค่า IE', bars:[0.8,2.4,3.6,25.0,30.1], ansGroup:3, explain:'ก้าวกระโดด IE₃ → IE₄ อยู่หมู่ 3A' },
+    { type:'ie_jump', topic:'หาหมู่ธาตุจากค่า IE', bars:[1.09,2.35,4.62,6.22,37.8], ansGroup:4, explain:'ก้าวกระโดด IE₄ → IE₅ อยู่หมู่ 4A' },
+    { type:'rad_shield', topic:'อำนาจทะลุทะลวงของรังสี', ray:'แอลฟา (α : ⁴₂He)', desc:'มวลมาก ประจุ +2 ทะลุทะลวงน้อยที่สุด', ans:'paper', explain:'รังสีแอลฟา แผ่นกระดาษก็กั้นได้' },
+    { type:'rad_shield', topic:'อำนาจทะลุทะลวงของรังสี', ray:'เบตา (β : ⁰₋₁e)', desc:'ทะลุกระดาษได้ ทะลุทะลวงปานกลาง', ans:'aluminum', explain:'รังสีเบตา แผ่นอะลูมิเนียมกั้นได้' },
+    { type:'rad_shield', topic:'อำนาจทะลุทะลวงของรังสี', ray:'แกมมา (γ)', desc:'คลื่นแม่เหล็กไฟฟ้า ทะลุทะลวงสูงมาก', ans:'lead', explain:'รังสีแกมมา ต้องใช้แผ่นตะกั่วหนา (Pb)' },
+    { type:'nuc_balance', topic:'ดุลสมการนิวเคลียร์', eqHTML:`${nucHTML(66,29,'Cu')} → ${nucHTML(66,30,'Zn')} + <b>X</b>`, ansA:0, ansZ:-1, explain:'A = 0, Z = -1 (อนุภาคเบตา)' },
+    { type:'nuc_balance', topic:'ดุลสมการนิวเคลียร์', eqHTML:`${nucHTML(238,92,'U')} → ${nucHTML(234,90,'Th')} + <b>X</b>`, ansA:4, ansZ:2, explain:'A = 4, Z = 2 (อนุภาคแอลฟา)' },
+    { type:'nuc_balance', topic:'ดุลสมการนิวเคลียร์', eqHTML:`${nucHTML(27,14,'Si')} → ${nucHTML(27,13,'Al')} + <b>X</b>`, ansA:0, ansZ:1, explain:'A = 0, Z = +1 (โพซิตรอน)' },
+    { type:'nuc_balance', topic:'ดุลสมการนิวเคลียร์', eqHTML:`${nucHTML(14,7,'N')} + ${nucHTML(4,2,'He')} → ${nucHTML(17,8,'O')} + <b>X</b>`, ansA:1, ansZ:1, explain:'A = 1, Z = 1 (โปรตอน)' },
+    { type:'halflife', topic:'คำนวณครึ่งชีวิต', startMass:150, halfLife:15, totalTime:30, ans:37.5, explain:'n = 2 รอบ → 150 ÷ 4 = 37.5 กรัม' },
+    { type:'halflife', topic:'คำนวณครึ่งชีวิต', startMass:80, halfLife:10, totalTime:30, ans:10, explain:'n = 3 รอบ → 80 ÷ 8 = 10 กรัม' },
+    { type:'halflife', topic:'คำนวณครึ่งชีวิต', startMass:200, halfLife:5, totalTime:10, ans:50, explain:'n = 2 รอบ → 200 ÷ 4 = 50 กรัม' },
+    { type:'halflife', topic:'คำนวณครึ่งชีวิต', startMass:160, halfLife:6, totalTime:24, ans:10, explain:'n = 4 รอบ → 160 ÷ 16 = 10 กรัม' }
+  ],
+  3: [
+    { type:'crisscross', topic:'ไขว้ประจุไอออนิก', cat:'Al', catChg:'3+', ani:'O', aniChg:'2-', poly:false, ansC:2, ansA:3, explain:'Al₂O₃' },
+    { type:'crisscross', topic:'ไขว้ประจุไอออนิก', cat:'Fe', catChg:'3+', ani:'SO₄', aniChg:'2-', poly:true, ansC:2, ansA:3, explain:'Fe₂(SO₄)₃' },
+    { type:'crisscross', topic:'ไขว้ประจุไอออนิก', cat:'Ca', catChg:'2+', ani:'F', aniChg:'-', poly:false, ansC:1, ansA:2, explain:'CaF₂' },
+    { type:'crisscross', topic:'ไขว้ประจุไอออนิก', cat:'Ca', catChg:'2+', ani:'O', aniChg:'2-', poly:false, ansC:1, ansA:1, explain:'ลดทอน Ca₂O₂ เป็น CaO' },
+    { type:'crisscross', topic:'ไขว้ประจุไอออนิก', cat:'Mg', catChg:'2+', ani:'OH', aniChg:'-', poly:true, ansC:1, ansA:2, explain:'Mg(OH)₂' },
+    { type:'crisscross', topic:'ไขว้ประจุไอออนิก', cat:'K', catChg:'+', ani:'MnO₄', aniChg:'-', poly:true, ansC:1, ansA:1, explain:'KMnO₄' },
+    { type:'ox_vault', topic:'คำนวณเลขออกซิเดชัน', formula:'KMnO₄', target:'Mn', net:0, knownText:'K = +1, O = -2 (4 ตัว)', knownSum:-7, targetCount:1, ans:7, explain:'(+1) + Mn + 4(-2) = 0 → Mn = +7' },
+    { type:'ox_vault', topic:'คำนวณเลขออกซิเดชัน', formula:'K₂Cr₂O₇', target:'Cr', net:0, knownText:'K = +1 (2 ตัว), O = -2 (7 ตัว)', knownSum:-12, targetCount:2, ans:6, explain:'2(+1) + 2Cr + 7(-2) = 0 → Cr = +6' },
+    { type:'ox_vault', topic:'คำนวณเลขออกซิเดชัน', formula:'SO₄²⁻', target:'S', net:-2, knownText:'O = -2 (4 ตัว), ประจุรวม = -2', knownSum:-8, targetCount:1, ans:6, explain:'S + 4(-2) = -2 → S = +6' },
+    { type:'ox_vault', topic:'คำนวณเลขออกซิเดชัน', formula:'HNO₃', target:'N', net:0, knownText:'H = +1, O = -2 (3 ตัว)', knownSum:-5, targetCount:1, ans:5, explain:'(+1) + N + 3(-2) = 0 → N = +5' },
+    { type:'ox_vault', topic:'คำนวณเลขออกซิเดชัน', formula:'H₂SO₄', target:'S', net:0, knownText:'H = +1 (2 ตัว), O = -2 (4 ตัว)', knownSum:-6, targetCount:1, ans:6, explain:'2(+1) + S + 4(-2) = 0 → S = +6' },
+    { type:'ox_vault', topic:'คำนวณเลขออกซิเดชัน', formula:'NH₄⁺', target:'N', net:1, knownText:'H = +1 (4 ตัว), ประจุรวม = +1', knownSum:4, targetCount:1, ans:-3, explain:'N + 4(+1) = +1 → N = -3' },
+    { type:'ox_vault', topic:'คำนวณเลขออกซิเดชัน', formula:'ClO₃⁻', target:'Cl', net:-1, knownText:'O = -2 (3 ตัว), ประจุรวม = -1', knownSum:-6, targetCount:1, ans:5, explain:'Cl + 3(-2) = -1 → Cl = +5' },
+    { type:'ox_vault', topic:'คำนวณเลขออกซิเดชัน', formula:'CO₃²⁻', target:'C', net:-2, knownText:'O = -2 (3 ตัว), ประจุรวม = -2', knownSum:-6, targetCount:1, ans:4, explain:'C + 3(-2) = -2 → C = +4' },
+    { type:'ox_vault', topic:'คำนวณเลขออกซิเดชัน', formula:'Fe₂O₃', target:'Fe', net:0, knownText:'O = -2 (3 ตัว), ประจุรวม = 0', knownSum:-6, targetCount:2, ans:3, explain:'2Fe + 3(-2) = 0 → Fe = +3' },
+    { type:'name_builder', topic:'อ่านชื่อไอออนิก (ทรานซิชัน)', formula:'FeCl₃', tiles:['ไอรอน','(III)','(II)','คลอไรด์','ไตรคลอไรด์'], ans:['ไอรอน','(III)','คลอไรด์'], explain:'ไอรอน (III) คลอไรด์' },
+    { type:'name_builder', topic:'อ่านชื่อโคเวเลนต์', formula:'N₂O₅', tiles:['ได','ไนโตรเจน','เพนตะ','ออกไซด์','ไตร','โมโน'], ans:['ได','ไนโตรเจน','เพนตะ','ออกไซด์'], explain:'ไดไนโตรเจนเพนตะออกไซด์' },
+    { type:'name_builder', topic:'อ่านชื่อโคเวเลนต์', formula:'PCl₅', tiles:['โมโน','ฟอสฟอรัส','เพนตะ','คลอไรด์','เตตระ'], ans:['ฟอสฟอรัส','เพนตะ','คลอไรด์'], explain:'ฟอสฟอรัสเพนตะคลอไรด์' },
+    { type:'name_builder', topic:'อ่านชื่อไอออนิก', formula:'MgSO₄', tiles:['แมกนีเซียม','ซัลเฟต','ซัลไฟด์','เตตระ','(II)'], ans:['แมกนีเซียม','ซัลเฟต'], explain:'แมกนีเซียมซัลเฟต' },
+    { type:'name_builder', topic:'อ่านชื่อโคเวเลนต์', formula:'CO', tiles:['โมโน','คาร์บอน','มอนอกไซด์','ไดออกไซด์'], ans:['คาร์บอน','มอนอกไซด์'], explain:'คาร์บอนมอนอกไซด์' },
+    { type:'num_calc', topic:'คำนวณมวลโมเลกุล', prompt:'คำนวณ <b>มวลโมเลกุล</b> ของ <b>C₆H₁₂O₆</b> (C=12, H=1, O=16)', unit:'g/mol', ans:180, explain:'(6×12)+(12×1)+(6×16) = 180 g/mol' },
+    { type:'num_calc', topic:'ร้อยละโดยมวล', prompt:'หา <b>% โดยมวลของ C</b> ใน C₆H₁₂O₆ (มวล C=72, มวลรวม=180)', unit:'%', ans:40, explain:'(72 ÷ 180) × 100 = 40%' },
+    { type:'num_calc', topic:'คำนวณมวลสูตร', prompt:'คำนวณ <b>มวลสูตร</b> ของ <b>CaCO₃</b> (Ca=40, C=12, O=16)', unit:'g/mol', ans:100, explain:'40 + 12 + 48 = 100 g/mol' },
+    { type:'num_calc', topic:'หาสูตรโมเลกุล', prompt:'สูตรเอมพิริคัล <b>CH₂O</b> (มวลสูตร=30) มวลโมเลกุลจริง=180 ค่า <b>n</b> เท่ากับเท่าใด?', unit:'เท่า', ans:6, explain:'n = 180 ÷ 30 = 6' }
+  ],
+  4: [
+    { type:'bond_bridge', topic:'จำแนกประเภทพันธะ', substance:'NaCl (เกลือแกง)', hint:'โลหะ (Na) + อโลหะ (Cl)', ans:'ionic', explain:'โลหะ + อโลหะ → พันธะไอออนิก' },
+    { type:'bond_bridge', topic:'จำแนกประเภทพันธะ', substance:'CuCl₂', hint:'โลหะทรานซิชัน (Cu) + อโลหะ (Cl)', ans:'ionic', explain:'Cu + Cl → พันธะไอออนิก' },
+    { type:'bond_bridge', topic:'จำแนกประเภทพันธะ', substance:'C₆H₁₂O₆', hint:'อโลหะทั้งหมด', ans:'covalent', explain:'อโลหะ + อโลหะ → พันธะโคเวเลนต์' },
+    { type:'bond_bridge', topic:'จำแนกประเภทพันธะ', substance:'BCl₃', hint:'B + อโลหะ', ans:'covalent', explain:'Be, B + อโลหะ → พันธะโคเวเลนต์' },
+    { type:'bond_bridge', topic:'จำแนกประเภทพันธะ', substance:'Fe (เหล็ก)', hint:'อะตอมโลหะล้วน', ans:'metallic', explain:'โลหะล้วน → พันธะโลหะ' },
+    { type:'bond_bridge', topic:'จำแนกประเภทพันธะ', substance:'เพชร (Diamond)', hint:'โครงสร้าง 3 มิติแข็งแกร่งมาก', ans:'network', explain:'เพชร แกรไฟต์ ควอตซ์ → โครงผลึกร่างตาข่าย' },
+    { type:'bond_bridge', topic:'จำแนกประเภทพันธะ', substance:'KF', hint:'หมู่ 1A + หมู่ 7A', ans:'ionic', explain:'โลหะ + อโลหะ → พันธะไอออนิก' },
+    { type:'bond_bridge', topic:'จำแนกประเภทพันธะ', substance:'Cu (ทองแดง)', hint:'นำไฟฟ้าดี ตีเป็นแผ่นได้', ans:'metallic', explain:'ทองแดง → พันธะโลหะ' },
+    { type:'vsepr', topic:'VSEPR และขั้วโมเลกุล', formula:'CO₂', hint:'C หมู่ 4A เชื่อม O 2 ตัว', ansX:2, ansE:0, ansPolar:'nonpolar', explain:'AX₂ เส้นตรงสมมาตร → ไม่มีขั้ว' },
+    { type:'vsepr', topic:'VSEPR และขั้วโมเลกุล', formula:'H₂O', hint:'O หมู่ 6A เชื่อม H 2 ตัว', ansX:2, ansE:2, ansPolar:'polar', explain:'AX₂E₂ มุมงอ → มีขั้ว' },
+    { type:'vsepr', topic:'VSEPR และขั้วโมเลกุล', formula:'CH₄', hint:'C หมู่ 4A เชื่อม H 4 ตัว', ansX:4, ansE:0, ansPolar:'nonpolar', explain:'AX₄ ทรงสี่หน้าสมมาตร → ไม่มีขั้ว' },
+    { type:'vsepr', topic:'VSEPR และขั้วโมเลกุล', formula:'NH₃', hint:'N หมู่ 5A เชื่อม H 3 ตัว', ansX:3, ansE:1, ansPolar:'polar', explain:'AX₃E พีระมิดสามเหลี่ยม → มีขั้ว' },
+    { type:'vsepr', topic:'VSEPR และขั้วโมเลกุล', formula:'BF₃', hint:'B หมู่ 3A เชื่อม F 3 ตัว', ansX:3, ansE:0, ansPolar:'nonpolar', explain:'AX₃ สามเหลี่ยมแบนราบสมมาตร → ไม่มีขั้ว' },
+    { type:'vsepr', topic:'VSEPR และขั้วโมเลกุล', formula:'SF₆', hint:'S หมู่ 6A เชื่อม F 6 ตัว', ansX:6, ansE:0, ansPolar:'nonpolar', explain:'AX₆ แปดหน้าสมมาตร → ไม่มีขั้ว' },
+    { type:'vsepr', topic:'VSEPR และขั้วโมเลกุล', formula:'SO₂', hint:'S หมู่ 6A เชื่อม O 2 ตัว เหลือ 1 คู่โดดเดี่ยว', ansX:2, ansE:1, ansPolar:'polar', explain:'AX₂E มุมงอ → มีขั้ว' },
+    { type:'trend_ranker', topic:'แรงระหว่างโมเลกุล (IMF)', prompt:'เรียง <b>ความแรง IMF</b> จาก <b>อ่อนสุด → แรงสุด</b>', items:['แรงลอนดอน','แรงระหว่างขั้ว','พันธะไฮโดรเจน'], answer:['แรงลอนดอน','แรงระหว่างขั้ว','พันธะไฮโดรเจน'], explain:'ลอนดอน < แรงระหว่างขั้ว < พันธะไฮโดรเจน' },
+    { type:'trend_ranker', topic:'จุดเดือดจาก IMF', prompt:'เรียง <b>จุดเดือด</b> จาก <b>ต่ำสุด → สูงสุด</b>', items:['CH₄ (ลอนดอน)','HCl (มีขั้ว)','H₂O (H-bond)'], answer:['CH₄ (ลอนดอน)','HCl (มีขั้ว)','H₂O (H-bond)'], explain:'H₂O มีพันธะไฮโดรเจนจึงจุดเดือดสูงที่สุด' },
+    { type:'trend_ranker', topic:'ความแข็งแรงพันธะ', prompt:'เรียง <b>ความแข็งแรงพันธะ</b> จาก <b>อ่อนสุด → แข็งแรงสุด</b>', items:['พันธะเดี่ยว','พันธะคู่','พันธะสาม'], answer:['พันธะเดี่ยว','พันธะคู่','พันธะสาม'], explain:'เดี่ยว < คู่ < สาม' },
+    { type:'trend_ranker', topic:'จุดเดือดตามประเภทพันธะ', prompt:'เรียง <b>จุดเดือด</b> จาก <b>ต่ำสุด → สูงสุด</b>', items:['โคเวเลนต์โมเลกุล','พันธะไอออนิก','โครงผลึกร่างตาข่าย'], answer:['โคเวเลนต์โมเลกุล','พันธะไอออนิก','โครงผลึกร่างตาข่าย'], explain:'โคเวเลนต์ < ไอออนิก < โครงผลึกร่างตาข่าย' }
+  ],
+  5: [
+    { type:'density_tank', topic:'ความหนาแน่นและการลอยจม', objName:'ก้อนอะลูมิเนียม', m:54, v:20, liquidName:'น้ำ (1.00 g/cm³)', ansD:2.7, ansFloat:'sink', explain:'d = 54 ÷ 20 = 2.70 > 1.00 → จม' },
+    { type:'density_tank', topic:'ความหนาแน่นและการลอยจม', objName:'บล็อกไม้สน', m:40, v:50, liquidName:'น้ำ (1.00 g/cm³)', ansD:0.8, ansFloat:'float', explain:'d = 40 ÷ 50 = 0.80 < 1.00 → ลอย' },
+    { type:'density_tank', topic:'ความหนาแน่นและการลอยจม', objName:'หยดน้ำมันพืช', m:91, v:100, liquidName:'น้ำ (1.00 g/cm³)', ansD:0.91, ansFloat:'float', explain:'d = 91 ÷ 100 = 0.91 < 1.00 → ลอย' },
+    { type:'density_tank', topic:'ความหนาแน่นและการลอยจม', objName:'ก้อนโลหะปริศนา', m:150, v:30, liquidName:'น้ำ (1.00 g/cm³)', ansD:5.0, ansFloat:'sink', explain:'d = 150 ÷ 30 = 5.0 > 1.00 → จม' },
+    { type:'density_tank', topic:'ความหนาแน่นและการลอยจม', objName:'ก้อนพลาสติกเบา', m:30, v:40, liquidName:'น้ำ (1.00 g/cm³)', ansD:0.75, ansFloat:'float', explain:'d = 30 ÷ 40 = 0.75 < 1.00 → ลอย' },
+    { type:'phase_chamber', topic:'การเปลี่ยนสถานะและพลังงาน', eventName:'น้ำแข็งแห้ง (CO₂ แข็ง) ระเหิดเป็นควัน', from:'solid', to:'gas', energy:'endo', explain:'ของแข็ง → แก๊ส และ ดูดพลังงาน' },
+    { type:'phase_chamber', topic:'การเปลี่ยนสถานะและพลังงาน', eventName:'ไอน้ำควบแน่นเป็นหยดน้ำข้างแก้ว', from:'gas', to:'liquid', energy:'exo', explain:'แก๊ส → ของเหลว และ คายพลังงาน' },
+    { type:'phase_chamber', topic:'การเปลี่ยนสถานะและพลังงาน', eventName:'น้ำแข็งหลอมเหลวเป็นน้ำ', from:'solid', to:'liquid', energy:'endo', explain:'ของแข็ง → ของเหลว และ ดูดพลังงาน' },
+    { type:'phase_chamber', topic:'การเปลี่ยนสถานะและพลังงาน', eventName:'น้ำแข็งตัวกลายเป็นน้ำแข็ง', from:'liquid', to:'solid', energy:'exo', explain:'ของเหลว → ของแข็ง และ คายพลังงาน' },
+    { type:'phase_chamber', topic:'การเปลี่ยนสถานะและพลังงาน', eventName:'น้ำเดือดกลายเป็นไอน้ำ', from:'liquid', to:'gas', energy:'endo', explain:'ของเหลว → แก๊ส และ ดูดพลังงาน' },
+    { type:'bucket_sort', topic:'การแยกสารผสม', prompt:'เลือกเครื่องมือสำหรับ: <b>แยกตะกอนทรายออกจากน้ำ</b>', buckets:[{id:'filt',label:'🧻 กรวยกรอง'},{id:'dist',label:'⚗️ ชุดกลั่น'},{id:'evap',label:'🔥 ถาดระเหยแห้ง'},{id:'chro',label:'🎨 โครมาโทกราฟี'}], ans:'filt', explain:'ทรายไม่ละลายน้ำ ใช้ การกรอง' },
+    { type:'bucket_sort', topic:'การแยกสารผสม', prompt:'เลือกเครื่องมือสำหรับ: <b>แยกน้ำออกจากเอทานอล</b>', buckets:[{id:'filt',label:'🧻 กรวยกรอง'},{id:'dist',label:'⚗️ ชุดกลั่น'},{id:'evap',label:'🔥 ถาดระเหยแห้ง'},{id:'chro',label:'🎨 โครมาโทกราฟี'}], ans:'dist', explain:'จุดเดือดต่างกัน ใช้ การกลั่น' },
+    { type:'bucket_sort', topic:'การแยกสารผสม', prompt:'เลือกเครื่องมือสำหรับ: <b>แยกเกลือแกงออกจากน้ำทะเล</b>', buckets:[{id:'filt',label:'🧻 กรวยกรอง'},{id:'dist',label:'⚗️ ชุดกลั่น'},{id:'evap',label:'🔥 การระเหยแห้ง'},{id:'chro',label:'🎨 โครมาโทกราฟี'}], ans:'evap', explain:'น้ำระเหยง่ายกว่าเกลือ ใช้ การระเหยแห้ง' },
+    { type:'bucket_sort', topic:'การแยกสารผสม', prompt:'เลือกเครื่องมือสำหรับ: <b>แยกสารสีปริมาณน้อยในใบพืชหรือหมึก</b>', buckets:[{id:'filt',label:'🧻 กรวยกรอง'},{id:'dist',label:'⚗️ ชุดกลั่น'},{id:'evap',label:'🔥 ถาดระเหยแห้ง'},{id:'chro',label:'🎨 โครมาโทกราฟี'}], ans:'chro', explain:'ใช้ โครมาโทกราฟี' },
+    { type:'bucket_sort', topic:'สมบัติกายภาพ vs เคมี', prompt:'จัดกลุ่ม: <b>"เหล็กเกิดสนิมเมื่อโดนความชื้น"</b>', buckets:[{id:'phys',label:'📏 สมบัติทางกายภาพ'},{id:'chem',label:'🔥 สมบัติทางเคมี'}], ans:'chem', explain:'เกิดสารใหม่ เป็น สมบัติทางเคมี' },
+    { type:'bucket_sort', topic:'สมบัติกายภาพ vs เคมี', prompt:'จัดกลุ่ม: <b>"ทองแดงนำไฟฟ้าได้ดี และจุดเดือดน้ำ 100°C"</b>', buckets:[{id:'phys',label:'📏 สมบัติทางกายภาพ'},{id:'chem',label:'🔥 สมบัติทางเคมี'}], ans:'phys', explain:'สังเกต/วัดได้โดยไม่เกิดสารใหม่ เป็น สมบัติทางกายภาพ' },
+    { type:'bucket_sort', topic:'สมบัติเอกลักษณ์ vs ไม่เอกลักษณ์', prompt:'จัดกลุ่ม: <b>"มวล และ ปริมาตร"</b>', buckets:[{id:'int',label:'🎯 สมบัติเอกลักษณ์'},{id:'ext',label:'📦 สมบัติไม่เอกลักษณ์'}], ans:'ext', explain:'ขึ้นกับปริมาณสาร เป็น สมบัติไม่เอกลักษณ์' },
+    { type:'bucket_sort', topic:'การจำแนกสสาร', prompt:'จัดกลุ่ม: <b>"น้ำนม และ หมอก (เกิด Tyndall Effect)"</b>', buckets:[{id:'elem',label:'⚛️ ธาตุ'},{id:'comp',label:'🧪 สารประกอบ'},{id:'homo',label:'💧 สารผสมเนื้อเดียว'},{id:'coll',label:'🌫️ สารคอลลอยด์'}], ans:'coll', explain:'อนุภาค 1–1000 nm เกิด Tyndall Effect คือ คอลลอยด์' },
+    { type:'bucket_sort', topic:'การจำแนกสสาร', prompt:'จัดกลุ่ม: <b>"น้ำเกลือ และ อากาศ"</b>', buckets:[{id:'elem',label:'⚛️ ธาตุ'},{id:'comp',label:'🧪 สารประกอบ'},{id:'homo',label:'💧 สารผสมเนื้อเดียว'},{id:'coll',label:'🌫️ สารคอลลอยด์'}], ans:'homo', explain:'เนื้อสารกลมกลืนสม่ำเสมอ → สารผสมเนื้อเดียว' },
+    { type:'bucket_sort', topic:'การเปลี่ยนแปลงกายภาพ vs เคมี', prompt:'จัดกลุ่ม: <b>"นำเกลือแกงมาละลายในน้ำ"</b>', buckets:[{id:'phys',label:'❄️ กายภาพ'},{id:'chem',label:'💥 เคมี'}], ans:'phys', explain:'ไม่เกิดสารใหม่ เป็น การเปลี่ยนแปลงทางกายภาพ' }
+  ]
+};
+
+let activeGame = { islandId: 1, questions: [], idx: 0, results: [], answered: false, userInput: null };
+function shuffle(arr) { const a = [...arr]; for (let i=a.length-1; i>0; i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function startIsland(islandId) {
+  if (!isIslandUnlocked(islandId)) {
+    playSfx('lock');
+    const el = document.getElementById('hotspot-' + islandId);
+    if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    return;
+  }
+  playSfx('click');
+  const picked = shuffle(QUESTION_BANKS[islandId]).slice(0, QUESTIONS_PER_ISLAND);
+  activeGame = { islandId, questions: picked, idx: 0, results: new Array(picked.length).fill(null), answered: false, userInput: null };
+  const isl = ISLANDS.find(x => x.id === islandId);
+  document.getElementById('gameIslandTitle').textContent = `เกาะที่ ${isl.id}: ${isl.name}`;
+  document.getElementById('gameCapyAvatar').className = capyClass(state.outfit);
+  document.getElementById('companionSpeech').textContent = `ลุยภารกิจบน${isl.name}กัน! ต้องทำให้ได้ 8/10 (80%) เพื่อปักธงและรับ${isl.treasureName} 🐾`;
+  showScreen('screen-game');
+  renderCurrentQuestion();
+}
+
+function renderProgressTrack() {
+  document.getElementById('progressTrack').innerHTML = activeGame.results.map((r, i) => {
+    let cls = 'prog-pip'; if (r==='correct') cls+=' correct'; else if (r==='wrong') cls+=' wrong'; else if (i===activeGame.idx) cls+=' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+  document.getElementById('gameQuestionCounter').textContent = `ข้อที่ ${activeGame.idx+1} / ${activeGame.questions.length} • ถูกแล้ว: ${activeGame.results.filter(r=>r==='correct').length} ข้อ`;
+}
+
+function renderCurrentQuestion() {
+  renderProgressTrack();
+  document.getElementById('gameCapyAvatar').className = capyClass(state.outfit);
+  const q = activeGame.questions[activeGame.idx]; activeGame.answered = false;
+  document.getElementById('feedbackBanner').className = 'feedback-banner';
+  document.getElementById('btnSubmitAns').style.display = 'inline-flex';
+  document.getElementById('btnNextQ').style.display = 'none';
+  const mechTag = document.getElementById('mechTag'), qPrompt = document.getElementById('qPrompt'), area = document.getElementById('qInteractiveArea');
+  area.innerHTML = '';
+
+  if (q.type==='atom_forge') {
+    mechTag.textContent='⚛️ ประกอบอะตอม (Atom Forge)';
+    qPrompt.innerHTML=`ปรับจำนวนอนุภาคมูลฐานให้ตรงกับสัญลักษณ์นิวเคลียร์นี้: ${nucHTML(q.A,q.Z,q.el,q.chg)}`;
+    activeGame.userInput={p:q.Z,n:Math.max(0,q.A-q.Z-2),e:q.Z};
+    area.innerHTML=`<div class="stepper-grid">${['p','n','e'].map(k=>`<div class="stepper-card"><div style="font-weight:700;color:${k==='p'?'#ef4444':k==='n'?'#64748b':'#2563eb'};">${k==='p'?'โปรตอน (p⁺)':k==='n'?'นิวตรอน (n)':'อิเล็กตรอน (e⁻)'}</div><div class="stepper-controls"><button class="step-btn" onclick="stepObj('${k}',-1,0,60)">−</button><span class="step-val" id="val_${k}">${activeGame.userInput[k]}</span><button class="step-btn" onclick="stepObj('${k}',1,0,60)">+</button></div></div>`).join('')}</div>`;
+  } else if (q.type==='iso_sorter') {
+    mechTag.textContent='📦 สายพานแยกครอบครัวไอโซ';
+    qPrompt.innerHTML=`อนุภาคคู่นี้เป็นคู่ไอโซแบบใด?<div style="margin-top:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">${nucHTML(...q.pair[0])} <b>และ</b> ${nucHTML(...q.pair[1])}</div>`;
+    activeGame.userInput=null;
+    area.innerHTML=`<div class="bucket-grid">${[{id:'isotope',t:'🧬 ไอโซโทป',s:'p⁺ เท่ากัน'},{id:'isobar',t:'⚖️ ไอโซบาร์',s:'A เท่ากัน'},{id:'isotone',t:'⚪ ไอโซโทน',s:'n เท่ากัน'},{id:'isoelectronic',t:'⚡ ไอโซอิเล็กทรอนิกส์',s:'e⁻ เท่ากัน'}].map(b=>`<button class="bucket-btn" id="b_${b.id}" onclick="selectBucket('${b.id}')">${b.t}<div style="font-size:0.78rem;color:var(--text-muted);">${b.s}</div></button>`).join('')}</div>`;
+  } else if (q.type==='shell_builder') {
+    mechTag.textContent='🌀 จัดเรียงวงโคจรอิเล็กตรอน';
+    qPrompt.innerHTML=`เติมจำนวนอิเล็กตรอนในแต่ละชั้นพลังงานของ <b>${q.label}</b> (ชั้น 4 ไม่มีให้ใส่ 0)`;
+    activeGame.userInput={s0:2,s1:8,s2:8,s3:0};
+    area.innerHTML=`<div class="stepper-grid">${[0,1,2,3].map(i=>`<div class="stepper-card"><div style="font-weight:700;">ชั้น n = ${i+1}</div><div class="stepper-controls"><button class="step-btn" onclick="stepObj('s${i}',-1,0,32)">−</button><span class="step-val" id="val_s${i}">${activeGame.userInput['s'+i]}</span><button class="step-btn" onclick="stepObj('s${i}',1,0,32)">+</button></div></div>`).join('')}</div>`;
+  } else if (q.type==='trend_ranker') {
+    mechTag.textContent='📊 จัดแถวเรียงลำดับ (แตะ 2 บล็อกเพื่อสลับที่)'; qPrompt.innerHTML=q.prompt;
+    let sh=shuffle(q.items); if(JSON.stringify(sh)===JSON.stringify(q.answer))sh.reverse();
+    activeGame.userInput={order:sh,pickedIdx:null}; renderRankTiles();
+  } else if (q.type==='ie_jump') {
+    mechTag.textContent='📈 จับจุดก้าวกระโดดค่า IE'; qPrompt.innerHTML=`ดูกราฟค่า IE (MJ/mol) แล้วระบุว่าธาตุปริศนานี้อยู่ <b>หมู่ใด</b>`;
+    activeGame.userInput={group:1}; const maxV=Math.max(...q.bars);
+    area.innerHTML=`<div class="ie-chart">${q.bars.map((v,i)=>`<div class="ie-bar-wrap"><span style="font-size:0.78rem;font-weight:700;">${v}</span><div class="ie-bar" style="height:${Math.max(18,Math.round((v/maxV)*120))}px;"></div><span style="font-size:0.78rem;font-weight:700;">IE${i+1}</span></div>`).join('')}</div><div class="stepper-card" style="margin-top:12px;max-width:260px;margin-inline:auto;"><div style="font-weight:700;">ระบุหมู่ (หมู่ A)</div><div class="stepper-controls"><button class="step-btn" onclick="stepObj('group',-1,1,7)">−</button><span class="step-val" id="val_group">1</span><button class="step-btn" onclick="stepObj('group',1,1,7)">+</button></div></div>`;
+  } else if (q.type==='rad_shield') {
+    mechTag.textContent='🛡️ กางโล่กันรังสี'; qPrompt.innerHTML=`เลือกแผ่นกั้นที่เหมาะสมพอดีสำหรับ:<br><div class="formula-big" style="margin-top:8px;font-size:1.3rem;">☢️ ${q.ray}</div><div style="font-size:0.9rem;color:var(--text-muted);margin-top:4px;">${q.desc}</div>`;
+    activeGame.userInput=null;
+    area.innerHTML=`<div class="bucket-grid"><button class="bucket-btn" id="b_paper" onclick="selectBucket('paper')">📄 แผ่นกระดาษ</button><button class="bucket-btn" id="b_aluminum" onclick="selectBucket('aluminum')">🪙 แผ่นอะลูมิเนียม</button><button class="bucket-btn" id="b_lead" onclick="selectBucket('lead')">🧱 แผ่นตะกั่วหนา (Pb)</button></div>`;
+  } else if (q.type==='nuc_balance') {
+    mechTag.textContent='⚖️ เครื่องชั่งสมการนิวเคลียร์'; qPrompt.innerHTML=`ปรับเลขมวล (A) และเลขอะตอม (Z) ของอนุภาค <b>X</b>:<div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:1.1rem;">${q.eqHTML}</div>`;
+    activeGame.userInput={A:0,Z:0};
+    area.innerHTML=`<div class="stepper-grid" style="max-width:360px;"><div class="stepper-card"><div style="font-weight:700;">เลขมวล (A ด้านบน)</div><div class="stepper-controls"><button class="step-btn" onclick="stepObj('A',-1,-2,20)">−</button><span class="step-val" id="val_A">0</span><button class="step-btn" onclick="stepObj('A',1,-2,20)">+</button></div></div><div class="stepper-card"><div style="font-weight:700;">เลขอะตอม (Z ด้านล่าง)</div><div class="stepper-controls"><button class="step-btn" onclick="stepObj('Z',-1,-2,10)">−</button><span class="step-val" id="val_Z">0</span><button class="step-btn" onclick="stepObj('Z',1,-2,10)">+</button></div></div></div>`;
+  } else if (q.type==='halflife') {
+    mechTag.textContent='⏳ นาฬิกาครึ่งชีวิต'; qPrompt.innerHTML=`สารเริ่มต้น <b>${q.startMass} กรัม</b> ค่าครึ่งชีวิต <b>${q.halfLife} วัน</b> เมื่อผ่านไป <b>${q.totalTime} วัน</b> จะเหลือสารกี่กรัม?`;
+    activeGame.userInput=''; area.innerHTML=`<div style="display:flex;align-items:center;gap:10px;max-width:280px;"><input type="number" step="0.1" class="v-input" placeholder="กรอกตัวเลข" oninput="activeGame.userInput=this.value"><b>กรัม</b></div>`;
+  } else if (q.type==='crisscross') {
+    mechTag.textContent='🧪 แท่นไขว้ประจุ'; qPrompt.innerHTML=`ปรับเลขห้อยให้ได้สูตรอย่างต่ำจาก: <b>${q.cat}<sup>${q.catChg}</sup></b> และ <b>${q.ani}<sup>${q.aniChg}</sup></b>`;
+    activeGame.userInput={c:1,a:1};
+    area.innerHTML=`<div style="text-align:center;margin-bottom:12px;"><div class="formula-big" id="crisscrossPreview"></div></div><div class="stepper-grid" style="max-width:360px;margin:0 auto;"><div class="stepper-card"><div style="font-weight:700;">จำนวน ${q.cat}</div><div class="stepper-controls"><button class="step-btn" onclick="stepCrisscross('c',-1)">−</button><span class="step-val" id="val_c">1</span><button class="step-btn" onclick="stepCrisscross('c',1)">+</button></div></div><div class="stepper-card"><div style="font-weight:700;">จำนวน ${q.ani}</div><div class="stepper-controls"><button class="step-btn" onclick="stepCrisscross('a',-1)">−</button><span class="step-val" id="val_a">1</span><button class="step-btn" onclick="stepCrisscross('a',1)">+</button></div></div></div>`;
+    updateCrisscrossPreview();
+  } else if (q.type==='ox_vault') {
+    mechTag.textContent='⚖️ เครื่องชั่งเลขออกซิเดชัน'; qPrompt.innerHTML=`หาเลขออกซิเดชันของ <b>${q.target}</b> ใน <span class="formula-big" style="font-size:1.3rem;padding:4px 12px;">${q.formula}</span><br><span style="font-size:0.9rem;color:var(--text-muted);">${q.knownText} (ประจุสุทธิ = ${q.net>0?'+'+q.net:q.net})</span>`;
+    activeGame.userInput={ox:0};
+    area.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:12px;"><div class="stepper-card" style="min-width:250px;"><div style="font-weight:700;">เลขออกซิเดชันของ ${q.target}</div><div class="stepper-controls"><button class="step-btn" onclick="stepOx(-1)">−</button><span class="step-val" id="val_ox">0</span><button class="step-btn" onclick="stepOx(1)">+</button></div></div><div id="oxBalanceLive" style="font-weight:700;padding:8px 14px;border-radius:10px;border:2px solid var(--panel-border);"></div></div>`;
+    updateOxBalance();
+  } else if (q.type==='name_builder') {
+    mechTag.textContent='🏷️ ต่อจิ๊กซอว์ป้ายชื่อสาร'; qPrompt.innerHTML=`คลิกเรียงคำอ่านภาษาไทยให้ตรงกับ: <span class="formula-big" style="font-size:1.35rem;padding:4px 12px;">${q.formula}</span>`;
+    activeGame.userInput={chosen:[],tiles:shuffle(q.tiles)}; renderNameBuilder();
+  } else if (q.type==='num_calc') {
+    mechTag.textContent='🧮 คำนวณเคมี'; qPrompt.innerHTML=q.prompt; activeGame.userInput='';
+    area.innerHTML=`<div style="display:flex;align-items:center;gap:10px;max-width:280px;"><input type="number" step="0.1" class="v-input" placeholder="กรอกคำตอบ" oninput="activeGame.userInput=this.value"><b>${q.unit}</b></div>`;
+  } else if (q.type==='bond_bridge') {
+    mechTag.textContent='🌉 สร้างสะพานพันธะ'; qPrompt.innerHTML=`เลือกประเภทพันธะของ <span class="formula-big" style="font-size:1.3rem;padding:4px 12px;">${q.substance}</span><br><span style="font-size:0.88rem;color:var(--text-muted);">คำใบ้: ${q.hint}</span>`;
+    activeGame.userInput=null;
+    area.innerHTML=`<div class="bucket-grid"><button class="bucket-btn" id="b_ionic" onclick="selectBucket('ionic')">⚡ ไอออนิก</button><button class="bucket-btn" id="b_covalent" onclick="selectBucket('covalent')">🤝 โคเวเลนต์</button><button class="bucket-btn" id="b_metallic" onclick="selectBucket('metallic')">🌊 โลหะ</button><button class="bucket-btn" id="b_network" onclick="selectBucket('network')">💎 โครงผลึกร่างตาข่าย</button></div>`;
+  } else if (q.type==='vsepr') {
+    mechTag.textContent='📐 ปั้นรูปร่าง VSEPR & สแกนขั้ว'; qPrompt.innerHTML=`ตั้งค่า <b>X</b>, <b>E</b> และระบุขั้วของ <span class="formula-big" style="font-size:1.3rem;padding:4px 12px;">${q.formula}</span><br><span style="font-size:0.88rem;color:var(--text-muted);">${q.hint}</span>`;
+    activeGame.userInput={X:2,E:0,polar:null};
+    area.innerHTML=`<div style="text-align:center;margin-bottom:10px;"><span id="vseprFormulaLive" style="font-weight:800;font-size:1.15rem;background:#eef2ff;padding:6px 14px;border-radius:10px;border:2px solid var(--panel-border);">AX₂</span></div><div class="stepper-grid" style="max-width:360px;margin:0 auto 12px;"><div class="stepper-card"><div style="font-weight:700;">อะตอมเชื่อม (X)</div><div class="stepper-controls"><button class="step-btn" onclick="stepVsepr('X',-1,1,6)">−</button><span class="step-val" id="val_X">2</span><button class="step-btn" onclick="stepVsepr('X',1,1,6)">+</button></div></div><div class="stepper-card"><div style="font-weight:700;">คู่โดดเดี่ยว (E)</div><div class="stepper-controls"><button class="step-btn" onclick="stepVsepr('E',-1,0,3)">−</button><span class="step-val" id="val_E">0</span><button class="step-btn" onclick="stepVsepr('E',1,0,3)">+</button></div></div></div><div class="bucket-grid" style="max-width:360px;margin:0 auto;"><button class="bucket-btn" id="pol_polar" onclick="setVseprPolar('polar')">⚡ มีขั้ว (Polar)</button><button class="bucket-btn" id="pol_nonpolar" onclick="setVseprPolar('nonpolar')">⚖️ ไม่มีขั้ว (Nonpolar)</button></div>`;
+  } else if (q.type==='density_tank') {
+    mechTag.textContent='🌊 ถังทดลองความหนาแน่น'; qPrompt.innerHTML=`<b>${q.objName}</b> มวล <b>${q.m} g</b> ปริมาตร <b>${q.v} cm³</b> คำนวณ d = m / V แล้วทายว่า <b>ลอย</b> หรือ <b>จม</b> ใน ${q.liquidName}`;
+    activeGame.userInput={d:'',fl:null};
+    area.innerHTML=`<div class="tank-visual" style="margin-bottom:12px;"><div class="tank-obj" id="tankObj">?</div></div><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;"><div style="display:flex;align-items:center;gap:8px;"><input type="number" step="0.01" class="v-input" style="width:140px;" placeholder="ความหนาแน่น" oninput="activeGame.userInput.d=this.value"><b>g/cm³</b></div><button class="bucket-btn" style="padding:10px 18px;" id="fl_float" onclick="setDensityFloat('float')">🛟 ลอย</button><button class="bucket-btn" style="padding:10px 18px;" id="fl_sink" onclick="setDensityFloat('sink')">⚓ จม</button></div>`;
+  } else if (q.type==='phase_chamber') {
+    mechTag.textContent='❄️ ห้องควบคุมการเปลี่ยนสถานะ'; qPrompt.innerHTML=`กำหนดทิศทางการเปลี่ยนสถานะและพลังงานของ: <b>"${q.eventName}"</b>`;
+    activeGame.userInput={from:null,to:null,energy:null};
+    const st=[{id:'solid',label:'🧊 ของแข็ง'},{id:'liquid',label:'💧 ของเหลว'},{id:'gas',label:'💨 แก๊ส'}];
+    area.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;"><div><div style="font-weight:700;margin-bottom:6px;">1) เริ่มต้น:</div><div style="display:flex;flex-direction:column;gap:6px;">${st.map(s=>`<button class="bucket-btn" style="padding:8px;" id="pf_${s.id}" onclick="setPhase('from','${s.id}')">${s.label}</button>`).join('')}</div></div><div><div style="font-weight:700;margin-bottom:6px;">2) สุดท้าย:</div><div style="display:flex;flex-direction:column;gap:6px;">${st.map(s=>`<button class="bucket-btn" style="padding:8px;" id="pt_${s.id}" onclick="setPhase('to','${s.id}')">${s.label}</button>`).join('')}</div></div></div><div style="font-weight:700;margin-bottom:6px;">3) พลังงาน:</div><div class="bucket-grid"><button class="bucket-btn" id="pe_endo" onclick="setPhase('energy','endo')">🔴 ดูดพลังงาน</button><button class="bucket-btn" id="pe_exo" onclick="setPhase('energy','exo')">🔵 คายพลังงาน</button></div>`;
+  } else if (q.type==='bucket_sort') {
+    mechTag.textContent='🧰 ห้องปฏิบัติการคัดแยกและเลือกอุปกรณ์'; qPrompt.innerHTML=q.prompt; activeGame.userInput=null;
+    area.innerHTML=`<div class="bucket-grid">${q.buckets.map(b=>`<button class="bucket-btn" id="b_${b.id}" onclick="selectBucket('${b.id}')">${b.label}</button>`).join('')}</div>`;
+  }
+}
+
+function stepObj(k,d,min,max){ if(activeGame.answered)return; playSfx('click'); activeGame.userInput[k]=Math.min(max,Math.max(min,activeGame.userInput[k]+d)); document.getElementById('val_'+k).textContent=activeGame.userInput[k]; }
+function selectBucket(id){ if(activeGame.answered)return; playSfx('click'); activeGame.userInput=id; document.querySelectorAll('#qInteractiveArea .bucket-btn').forEach(b=>b.classList.remove('selected')); const el=document.getElementById('b_'+id); if(el)el.classList.add('selected'); }
+function renderRankTiles(){ const {order,pickedIdx}=activeGame.userInput; document.getElementById('qInteractiveArea').innerHTML=`<div style="text-align:center;font-size:0.86rem;color:var(--text-muted);margin-bottom:6px;">แตะบล็อกแรก แล้วแตะบล็อกที่สองเพื่อสลับที่</div><div class="rank-list">${order.map((it,i)=>`<div style="display:flex;align-items:center;gap:6px;"><div class="rank-tile ${pickedIdx===i?'picked':''}" onclick="tapRankTile(${i})"><div style="font-size:0.72rem;color:var(--text-muted);">ลำดับ ${i+1}</div>${it}</div>${i<order.length-1?'<span style="font-weight:800;">→</span>':''}</div>`).join('')}</div>`; }
+function tapRankTile(i){ if(activeGame.answered)return; playSfx('click'); const s=activeGame.userInput; if(s.pickedIdx===null)s.pickedIdx=i; else if(s.pickedIdx===i)s.pickedIdx=null; else{[s.order[s.pickedIdx],s.order[i]]=[s.order[i],s.order[s.pickedIdx]]; s.pickedIdx=null;} renderRankTiles(); }
+function stepCrisscross(k,d){ if(activeGame.answered)return; playSfx('click'); activeGame.userInput[k]=Math.min(6,Math.max(1,activeGame.userInput[k]+d)); document.getElementById('val_'+k).textContent=activeGame.userInput[k]; updateCrisscrossPreview(); }
+function updateCrisscrossPreview(){ const q=activeGame.questions[activeGame.idx],{c,a}=activeGame.userInput,sub=n=>n>1?`<sub>${n}</sub>`:''; document.getElementById('crisscrossPreview').innerHTML=`${q.cat}${sub(c)}${(q.poly&&a>1)?`(${q.ani})${sub(a)}`:`${q.ani}${sub(a)}`}`; }
+function stepOx(d){ if(activeGame.answered)return; playSfx('click'); activeGame.userInput.ox=Math.min(8,Math.max(-4,activeGame.userInput.ox+d)); const v=activeGame.userInput.ox; document.getElementById('val_ox').textContent=v>0?'+'+v:v; updateOxBalance(); }
+function updateOxBalance(){ const q=activeGame.questions[activeGame.idx],sum=q.knownSum+q.targetCount*activeGame.userInput.ox,ok=sum===q.net,el=document.getElementById('oxBalanceLive'); el.innerHTML=`ผลรวมประจุ = <b>${sum>0?'+'+sum:sum}</b> (เป้าหมาย: ${q.net>0?'+'+q.net:q.net}) ${ok?'✅ สมดุลแล้ว!':'⚖️ ยังไม่สมดุล'}`; el.style.background=ok?'#dcfce7':'#fef3c7'; }
+function renderNameBuilder(){ const st=activeGame.userInput; document.getElementById('qInteractiveArea').innerHTML=`<div style="font-weight:700;margin-bottom:6px;">ป้ายชื่อที่ประกอบ (คลิกคำเพื่อเอาออก):</div><div class="name-slots" style="margin-bottom:12px;">${st.chosen.length===0?'<span style="color:var(--text-muted);">กดเลือกคำด้านล่าง...</span>':st.chosen.map((idx,pos)=>`<span class="word-chip" style="background:#fde68a;" onclick="removeNameTile(${pos})">${st.tiles[idx]} ✕</span>`).join('')}</div><div style="display:flex;flex-wrap:wrap;gap:8px;">${st.tiles.map((t,i)=>`<span class="word-chip ${st.chosen.includes(i)?'used':''}" onclick="addNameTile(${i})">${t}</span>`).join('')}</div>`; }
+function addNameTile(i){ if(!activeGame.answered&&!activeGame.userInput.chosen.includes(i)){playSfx('click');activeGame.userInput.chosen.push(i);renderNameBuilder();} }
+function removeNameTile(p){ if(!activeGame.answered){playSfx('click');activeGame.userInput.chosen.splice(p,1);renderNameBuilder();} }
+function stepVsepr(k,d,min,max){ if(activeGame.answered)return; playSfx('click'); activeGame.userInput[k]=Math.min(max,Math.max(min,activeGame.userInput[k]+d)); document.getElementById('val_'+k).textContent=activeGame.userInput[k]; const {X,E}=activeGame.userInput,sub=n=>n>1?`<sub>${n}</sub>`:''; document.getElementById('vseprFormulaLive').innerHTML=`AX${sub(X)}${E>0?'E'+sub(E):''}`; }
+function setVseprPolar(p){ if(activeGame.answered)return; playSfx('click'); activeGame.userInput.polar=p; document.getElementById('pol_polar').classList.toggle('selected',p==='polar'); document.getElementById('pol_nonpolar').classList.toggle('selected',p==='nonpolar'); }
+function setDensityFloat(fl){ if(activeGame.answered)return; playSfx('click'); activeGame.userInput.fl=fl; document.getElementById('fl_float').classList.toggle('selected',fl==='float'); document.getElementById('fl_sink').classList.toggle('selected',fl==='sink'); }
+function setPhase(part,val){ if(activeGame.answered)return; playSfx('click'); activeGame.userInput[part]=val; const pfx=part==='from'?'pf_':part==='to'?'pt_':'pe_'; document.querySelectorAll(`[id^="${pfx}"]`).forEach(b=>b.classList.remove('selected')); document.getElementById(pfx+val).classList.add('selected'); }
+
+function submitCurrentAnswer() {
+  if (activeGame.answered) return;
+  const q=activeGame.questions[activeGame.idx], u=activeGame.userInput; let ok=false;
+  if (q.type==='atom_forge') ok=(u.p===q.p&&u.n===q.n&&u.e===q.e);
+  else if (['iso_sorter','rad_shield','bond_bridge','bucket_sort'].includes(q.type)) { if(!u)return alert('กรุณาเลือกคำตอบก่อนตรวจค่ะ'); ok=(u===q.ans); }
+  else if (q.type==='shell_builder') ok=[0,1,2,3].every(i=>u['s'+i]===q.shells[i]);
+  else if (q.type==='trend_ranker') ok=JSON.stringify(u.order)===JSON.stringify(q.answer);
+  else if (q.type==='ie_jump') ok=(u.group===q.ansGroup);
+  else if (q.type==='nuc_balance') ok=(u.A===q.ansA&&u.Z===q.ansZ);
+  else if (q.type==='halflife'||q.type==='num_calc') { if(u===''||isNaN(parseFloat(u)))return alert('กรุณากรอกตัวเลขค่ะ'); ok=Math.abs(parseFloat(u)-q.ans)<=0.15; }
+  else if (q.type==='crisscross') ok=(u.c===q.ansC&&u.a===q.ansA);
+  else if (q.type==='ox_vault') ok=(u.ox===q.ans);
+  else if (q.type==='name_builder') { if(!u.chosen.length)return alert('กรุณาประกอบชื่อสารค่ะ'); ok=JSON.stringify(u.chosen.map(i=>u.tiles[i]))===JSON.stringify(q.ans); }
+  else if (q.type==='vsepr') { if(!u.polar)return alert('กรุณาเลือกขั้วโมเลกุลด้วยค่ะ'); ok=(u.X===q.ansX&&u.E===q.ansE&&u.polar===q.ansPolar); }
+  else if (q.type==='density_tank') { if(u.d===''||!u.fl)return alert('กรุณากรอกความหนาแน่นและเลือกลอยหรือจมค่ะ'); ok=(Math.abs(parseFloat(u.d)-q.ansD)<=0.05&&u.fl===q.ansFloat); const obj=document.getElementById('tankObj'); if(obj){obj.textContent=q.ansD; obj.style.transform=q.ansFloat==='float'?'translateY(-36px)':'translateY(42px)';} }
+  else if (q.type==='phase_chamber') { if(!u.from||!u.to||!u.energy)return alert('กรุณาเลือกให้ครบทั้ง 3 ข้อค่ะ'); ok=(u.from===q.from&&u.to===q.to&&u.energy===q.energy); }
+
+  activeGame.answered=true; activeGame.results[activeGame.idx]=ok?'correct':'wrong'; renderProgressTrack();
+  const av = document.getElementById('gameCapyAvatar');
+  av.className = capyClass(state.outfit) + (ok ? ' capy-happy' : '');
+  document.getElementById('companionSpeech').textContent = ok ? 'เย้! เก่งมากเลย ตอบถูกเป๊ะ! 🎉' : 'ไม่เป็นไรนะ อ่านเฉลยด้านล่างแล้วลุยข้อต่อไปกัน! 💪';
+  const fb = document.getElementById('feedbackBanner');
+  fb.className = 'feedback-banner show ' + (ok?'ok':'no');
+  document.getElementById('feedbackTitle').textContent = ok ? '🎉 ถูกต้อง! เยี่ยมมาก!' : '💡 ยังไม่ถูก — มาดูเฉลยและวิธีคิดกัน!';
+  document.getElementById('feedbackExplain').textContent = q.explain;
+  if (ok) playSfx('ok'); else { playSfx('no'); state.wrongTopics[q.topic]=(state.wrongTopics[q.topic]||0)+1; }
+  document.getElementById('btnSubmitAns').style.display='none';
+  const nb=document.getElementById('btnNextQ'); nb.style.display='inline-flex';
+  nb.textContent = activeGame.idx < activeGame.questions.length-1 ? 'ข้อถัดไป →' : '🏁 สรุปผลประจำเกาะ';
+}
+function nextQuestion() { playSfx('click'); if (activeGame.idx < activeGame.questions.length-1) { activeGame.idx++; renderCurrentQuestion(); } else finishIsland(); }
+
+async function finishIsland() {
+  const id=activeGame.islandId, isl=ISLANDS.find(x=>x.id===id);
+  const correct=activeGame.results.filter(r=>r==='correct').length;
+  const pct=Math.round((correct/activeGame.questions.length)*100), passed=pct>=PASS_THRESHOLD;
+  const prev=state.progress[id]||{bestScore:0,attempts:0,passed:false};
+  state.progress[id]={bestScore:Math.max(prev.bestScore,pct),attempts:prev.attempts+1,passed:prev.passed||passed};
+  saveStudentProgress();
+
+  document.getElementById('resultCapyAvatar').className = capyClass(state.outfit) + (passed?' capy-happy':'');
+  document.getElementById('resTitle').textContent = passed ? `🚩 พิชิต${isl.name}สำเร็จ!` : `🔒 ยังออกห้องไม่ได้! (ต้องได้ 80% ขึ้นไป)`;
+  document.getElementById('resScoreBig').textContent = `${correct} / ${activeGame.questions.length} (${pct}%)`;
+  document.getElementById('resScoreBig').style.color = passed ? 'var(--accent-green)' : 'var(--accent-red)';
+  document.getElementById('resDesc').textContent = passed ? `ปักธงบนเกาะที่ ${id} เรียบร้อยแล้ว! ${id<5?'หมอกที่เกาะถัดไปเปิดออกแล้ว!':'พิชิตครบทั้ง 5 เกาะแล้ว!'}` : `กดลองใหม่ ระบบจะสุ่มโจทย์ชุดใหม่ให้ฝึกจนผ่าน 80% ค่ะ`;
+  const ub=document.getElementById('resUnlockBox');
+  if (passed) { playSfx('win'); ub.style.display='block'; ub.innerHTML=`🎁 ได้รับสมบัติ: <b>${isl.treasure} ${isl.treasureName}</b><br>🧢 ปลดล็อกชุดคาปิบาร่าและออร่าใหม่ในห้องแต่งตัวแล้ว!`; }
+  else { playSfx('no'); ub.style.display='none'; }
+  openModal('modalResult');
+
+  const syncEl=document.getElementById('resSyncNote'), url=getSheetUrl();
+  if (url) {
+    syncEl.textContent='☁️ กำลังบันทึกคะแนนลง Google Sheets...';
+    try {
+      await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({
+        action:'saveScore',studentId:state.student.id,studentName:state.student.name,section:state.student.section,
+        islandId:id,scorePct:pct,bestScore:state.progress[id].bestScore,attempts:state.progress[id].attempts,
+        passed:state.progress[id].passed,treasures:ISLANDS.filter(x=>isIslandPassed(x.id)).length,outfit:state.outfit,wrongTopics:state.wrongTopics
+      })});
+      syncEl.textContent='✅ ส่งคะแนนเข้า Google Sheets เรียบร้อยแล้ว';
+    } catch(e){ syncEl.textContent='⚠️ บันทึกไว้ในเครื่องแล้ว'; }
+  } else syncEl.textContent='💾 บันทึกคะแนนลงเครื่องแล้ว';
+}
+
+function retryCurrentIsland() { closeModal('modalResult'); startIsland(activeGame.islandId); }
+function closeResultAndMap() { closeModal('modalResult'); renderMap(); showScreen('screen-map'); }
+function confirmExitIsland() { if (confirm('ออกจากเกาะนี้กลับไปแผนที่?')) { renderMap(); showScreen('screen-map'); } }
+
+function showScreen(id) { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo(0,0); }
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function goToLogin() { playSfx('click'); if (state.student) { renderMap(); showScreen('screen-map'); return; } showScreen('screen-login'); syncRosterFromSheet(false); }
+
+function checkRosterLookup() {
+  const id=document.getElementById('loginStudentId').value.trim(), match=state.roster.find(r=>String(r.id).trim()===id);
+  const box=document.getElementById('rosterMatchBox'), manual=document.getElementById('manualNameFields');
+  if (match) { box.style.display='block'; box.innerHTML=`✅ พบรายชื่อ: <b>${match.name}</b> (${match.section})`; document.getElementById('loginStudentName').value=match.name; document.getElementById('loginStudentSec').value=match.section; manual.style.display='none'; }
+  else { box.style.display='none'; manual.style.display='block'; }
+}
+async function syncRosterFromSheet(showFeedback) {
+  const url=getSheetUrl(), note=document.getElementById('loginStatusNote');
+  if (!url) { if(note)note.textContent='โหมดทดลอง (รหัสตัวอย่าง 6701001–6701004 หรือกรอกชื่อเองได้)'; return; }
+  if (note) note.textContent='🔄 กำลังดึงรายชื่อจาก Google Sheets...';
+  try {
+    const data = await (await fetch(url+'?action=getAll')).json();
+    if (data.roster && data.roster.length) { state.roster=data.roster; localStorage.setItem('chemland_roster',JSON.stringify(state.roster)); }
+    if (data.records) { state.allRecords=data.records; localStorage.setItem('chemland_all_records',JSON.stringify(state.allRecords)); }
+    if (note) note.textContent=`✅ เชื่อมต่อ Google Sheets แล้ว (${state.roster.length} คน)`;
+    checkRosterLookup();
+  } catch(e){ if(showFeedback&&note)note.textContent='⚠️ ดึงรายชื่อไม่สำเร็จ'; }
+}
+function completeLogin() {
+  const id=document.getElementById('loginStudentId').value.trim(), name=document.getElementById('loginStudentName').value.trim(), section=document.getElementById('loginStudentSec').value.trim()||'หมู่ 1';
+  if (!id || !name) return alert('กรุณากรอกรหัสนักศึกษาและชื่อ-นามสกุลค่ะ');
+  playSfx('ok'); state.student={id,name,section}; localStorage.setItem('chemland_current_student',JSON.stringify(state.student));
+  loadStudentProgress(id); saveStudentProgress(); renderMap(); showScreen('screen-map');
+}
+function logoutStudent() { state.student=null; localStorage.removeItem('chemland_current_student'); showScreen('screen-title'); }
+
+function renderMap() {
+  if (!state.student) return;
+  document.getElementById('hudStudentName').textContent = state.student.name;
+  document.getElementById('hudStudentMeta').textContent = `${state.student.id} (${state.student.section}) • คลิกเปลี่ยนชุด`;
+  document.getElementById('hudCapyAvatar').className = capyClass(state.outfit);
+
+  document.getElementById('treasureStrip').innerHTML = `<span style="font-size:0.86rem;font-weight:700;margin-right:4px;">สมบัติ:</span>` +
+    ISLANDS.map(isl=>`<div class="treasure-slot ${isIslandPassed(isl.id)?'unlocked':''}" title="${isIslandPassed(isl.id)?isl.treasureName:'ยังไม่ปลดล็อก'}">${isIslandPassed(isl.id)?isl.treasure:'❓'}</div>`).join('');
+
+  const activeIsl = getCurrentActiveIslandId();
+  document.getElementById('mapStage').innerHTML = ISLANDS.map(isl => {
+    const unlocked = isIslandUnlocked(isl.id), passed = isIslandPassed(isl.id), best = state.progress[isl.id]?.bestScore || 0;
+    const isHere = (isl.id === activeIsl);
+    return `<div class="map-hotspot ${unlocked?'':'locked'}" id="hotspot-${isl.id}" style="left:${isl.x}%; top:${isl.y}%;" onclick="startIsland(${isl.id})">
+      ${!unlocked ? `<div class="fog-cloud-dome"><div style="font-size:2rem;">🔒</div><div style="font-size:0.78rem;font-weight:800;color:#334155;">หมอกคลุมอยู่</div></div>` : ''}
+      ${passed ? `<div class="flag-badge">🚩 ${best}% ${isl.treasure}</div>` : ''}
+      ${isHere ? `<div class="map-capy-marker"><span class="here-tag">อยู่ที่นี่!</span><div class="${capyClass(state.outfit)}" style="width:66px;height:78px;border-radius:14px;"></div></div>` : ''}
+      <div class="island-pill">
+        <div class="pill-title">เกาะที่ ${isl.id}: ${isl.name}</div>
+        <div class="pill-sub">${!unlocked ? `ผ่านเกาะ ${isl.id-1} (80%) ก่อน` : passed ? `ผ่านแล้ว! คลิกเล่นซ้ำได้` : `คลิกเพื่อเข้าด่าน (เกณฑ์ 80%)`}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openWardrobeModal() { playSfx('click'); renderWardrobe(); openModal('modalWardrobe'); }
+function renderWardrobe() {
+  document.getElementById('wardrobeCapyAvatar').className = capyClass(state.outfit);
+  document.getElementById('wardrobeControls').innerHTML = `
+    <div>
+      <div style="font-weight:800;margin-bottom:6px;">🧢 เลือกชุดคาปิบาร่า 3D Pixel</div>
+      <div style="display:grid;gap:6px;">
+        ${SKINS.map(s => {
+          const unlocked = s.req === 0 || isIslandPassed(s.req), active = state.outfit.skin === s.id;
+          return `<div class="wardrobe-item ${active?'active':''} ${unlocked?'':'locked'}" onclick="${unlocked?`equipSkin(${s.id})`:`playSfx('lock')`}"><span>${unlocked?s.name:'🔒 '+s.name}</span>${active?'<span>✅</span>':''}</div>`;
+        }).join('')}
+      </div>
+    </div>
+    <div>
+      <div style="font-weight:800;margin-bottom:6px;">✨ เลือกกรอบออร่าพิเศษ</div>
+      <div style="display:grid;gap:6px;">
+        ${AURAS.map(a => {
+          const unlocked = a.req === 0 || isIslandPassed(a.req), active = state.outfit.aura === a.id;
+          return `<div class="wardrobe-item ${active?'active':''} ${unlocked?'':'locked'}" onclick="${unlocked?`equipAura('${a.id}')`:`playSfx('lock')`}"><span>${unlocked?a.name:'🔒 '+a.name}</span>${active?'<span>✅</span>':''}</div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+function equipSkin(id) { playSfx('click'); state.outfit.skin = id; saveStudentProgress(); renderWardrobe(); renderMap(); }
+function equipAura(id) { playSfx('click'); state.outfit.aura = id; saveStudentProgress(); renderWardrobe(); renderMap(); }
+
+const HANDBOOK_DATA = [
+  { t:'บทที่ 1: อะตอม', html:'<b>อนุภาคมูลฐาน:</b> p⁺ = Z, n = A − Z, e⁻ = Z (ประจุ + ลบออก, − บวกเพิ่ม)<br><b>ไอโซ:</b> ไอโซโทป (p⁺ เท่า) | ไอโซบาร์ (A เท่า) | ไอโซโทน (n เท่า) | ไอโซอิเล็กทรอนิกส์ (e⁻ เท่า)<br><b>จัดเรียง e⁻:</b> 2, 8, 18, 32 ข้อยกเว้น: ₂₄Cr (2,8,13,1) และ ₂₉Cu (2,8,18,1)' },
+  { t:'บทที่ 2: ตารางธาตุ', html:'<b>ขนาดอะตอม/ไอออน:</b> ใหญ่ทาง ซ้าย–ล่าง | <b>EN, IE, EA:</b> สูงทาง ขวา–บน (F = 4.0)<br><b>รังสี:</b> α กระดาษ | β อะลูมิเนียม | γ ตะกั่ว<br><b>ครึ่งชีวิต:</b> เหลือ = เริ่มต้น ÷ 2ⁿ' },
+  { t:'บทที่ 3: สารประกอบ', html:'<b>กลุ่มไอออน:</b> SO₄²⁻, NO₃⁻, CO₃²⁻, OH⁻, MnO₄⁻, Cr₂O₇²⁻, NH₄⁺<br><b>เลขออกซิเดชัน:</b> หมู่ 1A=+1, หมู่ 2A=+2, H=+1, O=−2 ผลรวมเท่ากับประจุสุทธิ' },
+  { t:'บทที่ 4: พันธะเคมี', html:'<b>VSEPR:</b> AX₂ เส้นตรง | AX₃ สามเหลี่ยมแบนราบ | AX₂E มุมงอ | AX₄ ทรงสี่หน้า | AX₃E พีระมิดสามเหลี่ยม | AX₂E₂ มุมงอ | AX₆ แปดหน้า<br><b>IMF:</b> H-bond > แรงระหว่างขั้ว > ลอนดอน' },
+  { t:'บทที่ 5: สสาร', html:'<b>ความหนาแน่น:</b> d = m ÷ V (น้ำ = 1.00 g/cm³)<br><b>ดูดพลังงาน:</b> หลอมเหลว, กลายเป็นไอ, ระเหิด | <b>คายพลังงาน:</b> แข็งตัว, ควบแน่น, ระเหิดกลับ' }
+];
+function openHandbookModal() { playSfx('click'); document.getElementById('handbookTabs').innerHTML=HANDBOOK_DATA.map((h,i)=>`<button class="tab-btn ${i===0?'active':''}" onclick="showHandbookTab(${i},this)">${h.t}</button>`).join(''); document.getElementById('handbookBody').innerHTML=HANDBOOK_DATA[0].html; openModal('modalHandbook'); }
+function showHandbookTab(i,btn) { document.querySelectorAll('#handbookTabs .tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); document.getElementById('handbookBody').innerHTML=HANDBOOK_DATA[i].html; }
+
+let currentTeacherTab='rank';
+function openTeacherPinModal() { playSfx('click'); document.getElementById('teacherPinInput').value=''; document.getElementById('pinErrorMsg').textContent=''; openModal('modalTeacherPin'); setTimeout(()=>document.getElementById('teacherPinInput').focus(),100); }
+function verifyTeacherPin() { if(document.getElementById('teacherPinInput').value.trim()===TEACHER_PIN){ playSfx('ok'); closeModal('modalTeacherPin'); showScreen('screen-teacher'); renderTeacherTab('rank'); refreshTeacherData(); } else { playSfx('no'); document.getElementById('pinErrorMsg').textContent='❌ รหัสอาจารย์ไม่ถูกต้อง'; } }
+function exitTeacherDashboard() { if(state.student){renderMap();showScreen('screen-map');} else showScreen('screen-title'); }
+async function refreshTeacherData() { await syncRosterFromSheet(false); renderTeacherTab(currentTeacherTab); }
+function switchTeacherTab(tab,btn) { currentTeacherTab=tab; document.querySelectorAll('#screen-teacher .tab-btn').forEach(b=>b.classList.remove('active')); if(btn)btn.classList.add('active'); renderTeacherTab(tab); }
+function getMergedStudentRows() {
+  const map=new Map();
+  state.roster.forEach(r=>map.set(String(r.id),{id:String(r.id),name:r.name,section:r.section||'-',progress:{},outfit:{...DEFAULT_OUTFIT},wrongTopics:{}}));
+  state.allRecords.forEach(rec=>{ const id=String(rec.id),ex=map.get(id)||{id,name:rec.name,section:rec.section||'-',progress:{},outfit:{...DEFAULT_OUTFIT},wrongTopics:{}}; ex.name=rec.name||ex.name; ex.section=rec.section||ex.section; ex.progress=rec.progress||{}; ex.outfit=rec.outfit||ex.outfit; ex.wrongTopics=rec.wrongTopics||{}; map.set(id,ex); });
+  return Array.from(map.values()).map(s=>{ let passedCount=0,totalBest=0; ISLANDS.forEach(isl=>{const p=s.progress[isl.id]; if(p){totalBest+=(p.bestScore||0); if(p.passed)passedCount++;}}); return {...s,passedCount,totalBest}; });
+}
+function renderTeacherTab(tab) {
+  const box=document.getElementById('teacherTabContent'), rows=getMergedStudentRows();
+  if (tab==='rank') {
+    const ranked=[...rows].sort((a,b)=>b.passedCount-a.passedCount||b.totalBest-a.totalBest);
+    box.innerHTML=`<h3 style="margin-top:0;">🏆 ตารางแรงค์นักศึกษา</h3><table class="data-table"><thead><tr><th>อันดับ</th><th>คาปิบาร่า</th><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>หมู่</th><th>ผ่านแล้ว</th><th>คะแนนรวม</th></tr></thead><tbody>${ranked.map((s,i)=>`<tr><td style="font-weight:800;">${i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1)}</td><td><div class="${capyClass(s.outfit)}" style="width:42px;height:48px;border-radius:8px;animation:none;"></div></td><td>${s.id}</td><td style="font-weight:600;">${s.name}</td><td>${s.section}</td><td><b>${s.passedCount}/5 เกาะ</b></td><td><b>${s.totalBest}</b></td></tr>`).join('')}</tbody></table>`;
+  } else if (tab==='roster') {
+    box.innerHTML=`<h3 style="margin-top:0;">📋 ติดตามรายชื่อนักศึกษา</h3><table class="data-table"><thead><tr><th>รหัส</th><th>ชื่อ-นามสกุล</th><th>หมู่</th><th>เกาะ 1</th><th>เกาะ 2</th><th>เกาะ 3</th><th>เกาะ 4</th><th>เกาะ 5</th></tr></thead><tbody>${rows.map(s=>`<tr><td>${s.id}</td><td style="font-weight:600;">${s.name}</td><td>${s.section}</td>${ISLANDS.map(isl=>{const p=s.progress[isl.id]; if(!p)return'<td style="color:#9ca3af;">⬜ ยังไม่ทำ</td>'; return p.passed?`<td style="background:#dcfce7;font-weight:700;">🚩 ${p.bestScore}% (${p.attempts})</td>`:`<td style="background:#fef3c7;">🔄 ${p.bestScore}% (${p.attempts})</td>`;}).join('')}</tr>`).join('')}</tbody></table>`;
+  } else if (tab==='weak') {
+    const agg={}; rows.forEach(s=>Object.entries(s.wrongTopics||{}).forEach(([k,v])=>agg[k]=(agg[k]||0)+v));
+    const sorted=Object.entries(agg).sort((a,b)=>b[1]-a[1]);
+    box.innerHTML=`<h3 style="margin-top:0;">📉 หัวข้อที่ตอบผิดบ่อยที่สุด</h3>`+(sorted.length===0?'<p>ยังไม่มีข้อมูล</p>':sorted.slice(0,10).map(([t,c])=>`<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-weight:600;"><span>${t}</span><span style="color:var(--accent-red);">ผิด ${c} ครั้ง</span></div><div style="height:12px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin-top:4px;"><div style="width:${Math.round((c/sorted[0][1])*100)}%;height:100%;background:var(--accent-red);"></div></div></div>`).join(''));
+  } else if (tab==='settings') {
+    box.innerHTML=`<h3 style="margin-top:0;">⚙️ ตั้งค่า Google Sheets & รายชื่อ</h3><label style="font-weight:700;">Web App URL (/exec)</label><div style="display:flex;gap:8px;margin:6px 0 14px;"><input type="text" id="cfgSheetUrl" class="v-input" value="${getSheetUrl()}" placeholder="https://script.google.com/macros/s/.../exec"><button class="v-btn v-btn-green" onclick="saveSheetUrlCfg()">บันทึก URL</button></div><label style="font-weight:700;">รายชื่อในเครื่อง (รหัส,ชื่อ,หมู่)</label><textarea id="cfgRosterText" class="v-input" rows="6" style="font-family:monospace;margin-top:6px;">${state.roster.map(r=>`${r.id},${r.name},${r.section}`).join('\n')}</textarea><div style="margin-top:10px;"><button class="v-btn v-btn-blue" onclick="saveLocalRosterCfg()">💾 บันทึกรายชื่อ</button></div>`;
+  }
+}
+function saveSheetUrlCfg() { localStorage.setItem('chemland_sheet_url', document.getElementById('cfgSheetUrl').value.trim()); alert('บันทึก URL แล้ว!'); refreshTeacherData(); }
+function saveLocalRosterCfg() { const p=document.getElementById('cfgRosterText').value.trim().split('\n').map(l=>l.split(',').map(x=>x.trim())).filter(a=>a[0]&&a[1]).map(a=>({id:a[0],name:a[1],section:a[2]||'หมู่ 1'})); state.roster=p; localStorage.setItem('chemland_roster',JSON.stringify(p)); alert(`บันทึก ${p.length} คนแล้ว!`); }
+function exportScoresCSV() { let csv='\uFEFFรหัส,ชื่อ-นามสกุล,หมู่,เกาะ 1,เกาะ 2,เกาะ 3,เกาะ 4,เกาะ 5,ผ่าน(เกาะ),รวม\n'; getMergedStudentRows().forEach(s=>{const sc=ISLANDS.map(isl=>s.progress[isl.id]?.bestScore||0); csv+=`"${s.id}","${s.name}","${s.section}",${sc.join(',')},${s.passedCount},${s.totalBest}\n`;}); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})); a.download='ChemLand_Midterm_Scores.csv'; a.click(); }
+
+loadLocalData();
+</script>
+</body>
+</html>
